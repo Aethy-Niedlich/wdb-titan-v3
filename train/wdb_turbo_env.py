@@ -47,9 +47,11 @@ class WdbTurboVecEnv(VecEnv):
             spaces.Discrete(len(ACTION_TABLE)),
         )
         bridge = Path(__file__).resolve().parent / "turbo_bridge.mjs"
+        self.err_logs = [Path(f"/tmp/wdb_turbo_worker_{i}.log") for i in range(n_workers)]
+        self._err_handles = [open(p, "w+b") for p in self.err_logs]
         self.procs = [
-            subprocess.Popen(["node", str(bridge), str(k_per_worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
-            for _ in range(n_workers)
+            subprocess.Popen(["node", str(bridge), str(k_per_worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err_handles[i], bufsize=0)
+            for i in range(n_workers)
         ]
         self.pool = ThreadPoolExecutor(max_workers=n_workers)
         self._actions = None
@@ -102,7 +104,11 @@ class WdbTurboVecEnv(VecEnv):
         def _do(idx):
             p = self.procs[idx]
             p.stdin.write(b"\x04" + self._actions[idx].tobytes()); p.stdin.flush()
-            return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * REC_BYTES), dtype=STEP_DTYPE).copy()
+            try:
+                return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * REC_BYTES), dtype=STEP_DTYPE).copy()
+            except Exception as e:
+                err_txt = self.err_logs[idx].read_text(encoding="utf-8", errors="replace") if self.err_logs[idx].exists() else ""
+                raise RuntimeError(f"{e}\n[worker {idx} stderr]\n{err_txt}") from e
         all_rec = np.concatenate(list(self.pool.map(_do, range(self.n_workers))), axis=0)
         obs, rews, dones = all_rec["obs"].copy(), all_rec["rew"].copy(), all_rec["done"].astype(bool)
         wins, modes, opp_idxs, tape_idxs = all_rec["win"], all_rec["mode"], all_rec["opp_idx"], all_rec["tape_idx"]

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WdbEngine, PPM } from '../sim/wdb_engine.mjs';
 import {
-  ACTION_TABLE_V1, ACTION_TABLE_V2, OBS_SIZE, ObsV3Tracker, buildObsForSize,
+  WIDTH, ACTION_TABLE_V1, ACTION_TABLE_V2, OBS_SIZE, ObsV3Tracker, buildObsForSize,
   mirrorBits, TEAM_RED, TEAM_BLUE, LEFT, RIGHT, UP, DOWN, HEAVY, GRAPPLE,
 } from '../sim/features.mjs';
 import { REWARD_TERM_NAMES, emptyRewardBreakdown, stepReward } from '../sim/reward.mjs';
