@@ -1,0 +1,15 @@
+{
+  "name": "wdb-titan-v3",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WDB bot v3 (~1.25M params): 444-dim obs.v3 (2s memory + 16 raycasts), 42-label action-v2, and honest scoreboard.",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "fetch": "node scripts/fetch_engine.mjs",
+    "test:invariants": "node tests/test_invariants.mjs",
+    "test:compat": "node tests/test_compat.mjs",
+    "test:parity": "python3 tests/test_parity.py",
+    "test": "npm run test:invariants && npm run test:compat && npm run test:parity"
+  }
+}

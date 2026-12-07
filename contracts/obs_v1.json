@@ -1,0 +1,17 @@
+{
+  "contract": "wdb-titan/obs-v1",
+  "version": "1.0.0",
+  "obsSize": 44,
+  "orientation": "blue-left-canonical",
+  "clip": [-5, 5],
+  "dtype": "float32",
+  "ballHazardPlayerGravPerTick": 8.04,
+  "ballHazardBallGravPerTick": 4.0,
+  "constants": {
+    "WIDTH": 730, "HEIGHT": 500, "HALF_W": 365, "HALF_H": 250, "PPM": 12,
+    "LEFT_WALL_X": 35, "RIGHT_WALL_X": 695, "FLOOR_Y": 462.5, "GOAL_Y": 408,
+    "PLAYER_MAX_V": 400, "BALL_MAX_V": 600,
+    "TEAM_RED": 2, "TEAM_BLUE": 3,
+    "LEFT": 1, "RIGHT": 2, "UP": 4, "DOWN": 8, "HEAVY": 16, "GRAPPLE": 32
+  }
+}

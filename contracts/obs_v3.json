@@ -1,0 +1,297 @@
+{
+  "contract": "wdb-titan/obs-v3",
+  "version": "3.0.0",
+  "obsSize": 444,
+  "coreSize": 44,
+  "coreOffsets": [
+    0,
+    1,
+    3,
+    7,
+    15,
+    30,
+    60
+  ],
+  "historyCapacity": 61,
+  "initPadding": "repeat_first",
+  "actionTrace": {
+    "count": 8,
+    "lastRawMasks": 6,
+    "maskDivisor": 63.0,
+    "decayingCounters": [
+      "heavy",
+      "grapple"
+    ],
+    "counterDecay": 0.9
+  },
+  "raycasts": {
+    "count": 128,
+    "nRays": 16,
+    "channels": [
+      "wall_dist",
+      "death_dist"
+    ],
+    "rayOffsets": [
+      0,
+      1,
+      3,
+      7
+    ],
+    "rayMaxDistM": 74.0,
+    "deadRayValue": 0.0
+  },
+  "orientation": "blue-left-canonical",
+  "units": "pixels (PPM=12) for core; metres for analytic raycasts; y-down, 30 Hz",
+  "clip": [
+    -5,
+    5
+  ],
+  "dtype": "float32",
+  "ballHazardPlayerGravPerTick": 8.0,
+  "ballHazardBallGravPerTick": 4.0,
+  "slot27Fix": "Replaced duplicate goalL_dy with opp_ball_dist = oppAlive ? hypot(bx-ox,by-oy)/400 : 2.0",
+  "fields": [
+    {
+      "i": 0,
+      "name": "self_x",
+      "expr": "(sx-365)/365"
+    },
+    {
+      "i": 1,
+      "name": "self_y",
+      "expr": "(sy-250)/250"
+    },
+    {
+      "i": 2,
+      "name": "self_vx",
+      "expr": "sxv/400"
+    },
+    {
+      "i": 3,
+      "name": "self_vy",
+      "expr": "syv/400"
+    },
+    {
+      "i": 4,
+      "name": "self_ball_closing",
+      "expr": "((bx-sx)*(sxv-bxv)+(by-sy)*(syv-byv))/(max(1,hypot(bx-sx,by-sy))*600)"
+    },
+    {
+      "i": 5,
+      "name": "self_stamina",
+      "expr": "stamina/1000"
+    },
+    {
+      "i": 6,
+      "name": "self_onFloor",
+      "expr": "onFloor?1:0"
+    },
+    {
+      "i": 7,
+      "name": "self_heavy",
+      "expr": "heavy?1:0"
+    },
+    {
+      "i": 8,
+      "name": "self_holding",
+      "expr": "holdingBall?1:0"
+    },
+    {
+      "i": 9,
+      "name": "ball_x",
+      "expr": "(bx-365)/365"
+    },
+    {
+      "i": 10,
+      "name": "ball_y",
+      "expr": "(by-250)/250"
+    },
+    {
+      "i": 11,
+      "name": "ball_vx",
+      "expr": "bxv/600"
+    },
+    {
+      "i": 12,
+      "name": "ball_vy",
+      "expr": "byv/600"
+    },
+    {
+      "i": 13,
+      "name": "ball_rel_x",
+      "expr": "(bx-sx)/365"
+    },
+    {
+      "i": 14,
+      "name": "ball_rel_y",
+      "expr": "(by-sy)/250"
+    },
+    {
+      "i": 15,
+      "name": "ball_rel_vx",
+      "expr": "(bxv-sxv)/600"
+    },
+    {
+      "i": 16,
+      "name": "ball_rel_vy",
+      "expr": "(byv-syv)/600"
+    },
+    {
+      "i": 17,
+      "name": "ball_dist",
+      "expr": "hypot(bx-sx,by-sy)/400"
+    },
+    {
+      "i": 18,
+      "name": "opp_x",
+      "expr": "(ox-365)/365"
+    },
+    {
+      "i": 19,
+      "name": "opp_y",
+      "expr": "(oy-250)/250"
+    },
+    {
+      "i": 20,
+      "name": "opp_vx",
+      "expr": "oxv/400"
+    },
+    {
+      "i": 21,
+      "name": "opp_vy",
+      "expr": "oyv/400"
+    },
+    {
+      "i": 22,
+      "name": "opp_holding",
+      "expr": "opp.holdingBall?1:0"
+    },
+    {
+      "i": 23,
+      "name": "opp_alive",
+      "expr": "opp.alive?1:0"
+    },
+    {
+      "i": 24,
+      "name": "goalR_dx",
+      "expr": "(695-bx)/730"
+    },
+    {
+      "i": 25,
+      "name": "goalR_dy",
+      "expr": "(408-by)/500"
+    },
+    {
+      "i": 26,
+      "name": "goalL_dx",
+      "expr": "(bx-35)/730"
+    },
+    {
+      "i": 27,
+      "name": "opp_ball_dist",
+      "expr": "opp.alive ? hypot(bx-ox,by-oy)/400 : 2.0"
+    },
+    {
+      "i": 28,
+      "name": "ball_left",
+      "expr": "bx<365?1:0"
+    },
+    {
+      "i": 29,
+      "name": "countdown",
+      "expr": "clip(ftu,0,90)/90"
+    },
+    {
+      "i": 30,
+      "name": "opp_stamina",
+      "expr": "ostam/1000"
+    },
+    {
+      "i": 31,
+      "name": "opp_cliff",
+      "expr": "ostam<500?1:0"
+    },
+    {
+      "i": 32,
+      "name": "opp_heavy",
+      "expr": "opp.heavy?1:0"
+    },
+    {
+      "i": 33,
+      "name": "opp_onFloor",
+      "expr": "opp.onFloor?1:0"
+    },
+    {
+      "i": 34,
+      "name": "hazard_gap",
+      "expr": "ballHazard minGap/100 (0.5s, pGrav=8.0)"
+    },
+    {
+      "i": 35,
+      "name": "net_threat",
+      "expr": "ballHazard netThreat (1.2s)"
+    },
+    {
+      "i": 36,
+      "name": "self_rope_on",
+      "expr": "selfRope?1:0"
+    },
+    {
+      "i": 37,
+      "name": "self_rope_dx",
+      "expr": "(ropeX-sx)/120"
+    },
+    {
+      "i": 38,
+      "name": "self_rope_dy",
+      "expr": "(ropeY-sy)/120"
+    },
+    {
+      "i": 39,
+      "name": "opp_rope_on",
+      "expr": "oppRope?1:0"
+    },
+    {
+      "i": 40,
+      "name": "opp_rope_dx",
+      "expr": "(oppRopeX-ox)/120"
+    },
+    {
+      "i": 41,
+      "name": "opp_rope_dy",
+      "expr": "(oppRopeY-oy)/120"
+    },
+    {
+      "i": 42,
+      "name": "last_grapple",
+      "expr": "lastSentBits&32?1:0"
+    },
+    {
+      "i": 43,
+      "name": "last_heavy",
+      "expr": "lastSentBits&16?1:0"
+    }
+  ],
+  "constants": {
+    "WIDTH": 730,
+    "HEIGHT": 500,
+    "HALF_W": 365,
+    "HALF_H": 250,
+    "PPM": 12,
+    "LEFT_WALL_X": 35,
+    "RIGHT_WALL_X": 695,
+    "FLOOR_Y": 462.5,
+    "GOAL_Y": 408,
+    "PLAYER_MAX_V": 400,
+    "BALL_MAX_V": 600,
+    "TEAM_RED": 2,
+    "TEAM_BLUE": 3,
+    "LEFT": 1,
+    "RIGHT": 2,
+    "UP": 4,
+    "DOWN": 8,
+    "HEAVY": 16,
+    "GRAPPLE": 32
+  },
+  "slot4Fix": "Replaced duplicate self_grappleMs (identical to self_stamina) with self_ball_closing"
+}

@@ -1,0 +1,5 @@
+numpy>=1.24
+torch>=2.1
+stable-baselines3>=2.2
+gymnasium>=0.29
+pytest>=7.4

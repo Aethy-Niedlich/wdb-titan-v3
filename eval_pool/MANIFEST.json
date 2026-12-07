@@ -1,0 +1,20 @@
+{
+  "assetsPin": "c5339e2f17609d1ec69cd4e2a26eaa9f89cdd367",
+  "anchors": [
+    {
+      "file": "boss_v1.json",
+      "bytes": 430626,
+      "sha256": "9f66266be647c7cd33e6db674dfcd0a7cec0b0d69e33679334a52ab607fcfccf"
+    },
+    {
+      "file": "boss_v2_run4.json",
+      "bytes": 451191,
+      "sha256": "2e671361ff5972c87ac5446def559bb84cbf3000cd1eedf2e3d9a2e9c024389d"
+    },
+    {
+      "file": "boss_v3_run5.json",
+      "bytes": 462115,
+      "sha256": "a438fe6a4faba92c43b90c4db817756e4a350d452138ab79156f946f76573512"
+    }
+  ]
+}

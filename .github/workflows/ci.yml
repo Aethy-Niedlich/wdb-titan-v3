@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - name: Verify no vendored engine in git & clone Bonk.io-Simulator at ENGINE_PIN
+        run: node scripts/fetch_engine.mjs
+      - name: Syntax check JS & Python
+        run: |
+          node --check scripts/fetch_engine.mjs sim/*.mjs train/*.mjs rig/*.mjs tests/*.mjs
+          python3 -m py_compile train/*.py rig/*.py tests/*.py
+      - name: Run Invariants & Backward-Compat Tests
+        run: |
+          node tests/test_invariants.mjs
+          node tests/test_compat.mjs
+      - name: Run obs.v3 JS <-> Python Parity Gate (>=10k states <=1e-6)
+        run: python3 tests/test_parity.py

@@ -1,0 +1,15 @@
+engine/vendor/
+third_party/
+data/*.bin
+data/kickoff_tapes.json
+data/tool_logs/
+models/*.zip
+models/wdb.policy.json
+models/train_state.json
+models/selfplay_pool/
+models/_eval_pool/
+eval_pool/*.json
+!eval_pool/MANIFEST.json
+__pycache__/
+*.pyc
+node_modules/
