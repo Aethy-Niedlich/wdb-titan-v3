@@ -16,7 +16,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install numpy
-      - name: Verify no vendored engine in git & clone Bonk.io-Simulator at ENGINE_PIN
+      - name: Verify no vendored engine in git, verify immutable eval_pool, clone Bonk.io-Simulator at ENGINE_PIN, fetch private assets
+        env:
+          WDB_ASSETS_TOKEN: ${{ secrets.WDB_ASSETS_TOKEN }}
         run: node scripts/fetch_engine.mjs
       - name: Syntax check JS & Python
         run: |
