@@ -1,0 +1,455 @@
+{
+  "candidate": {
+    "file": "wdb.policy.json",
+    "obsSize": 444,
+    "nActions": 42
+  },
+  "games_per_pair": 600,
+  "lag": 0,
+  "temp": 0.05,
+  "throughput": {
+    "wall_s": 1637.999,
+    "total_ticks": 1333273,
+    "ticks_per_s": 814.0,
+    "per_worker_cpu_pct": 95.7,
+    "workers": 4,
+    "nproc": 4
+  },
+  "worst_opponent_win_rate": 0.0,
+  "worst_opponent_name": "A9_Mirror",
+  "worst_opponent_wilson_ci_95": [
+    0.0,
+    0.006362
+  ],
+  "exploitability_proxy": 1.0,
+  "worst_probe_win_rate": 0.0,
+  "worst_probe_name": "A9_Mirror",
+  "worst_probe_wilson_ci_95": [
+    0.0,
+    0.006362
+  ],
+  "probe_exploitability_proxy": 1.0,
+  "cause_split": {
+    "all": {
+      "wins": 5061,
+      "goals_scored": 452,
+      "opp_self_kills": 4609
+    },
+    "probes_a1_a10": {
+      "wins": 3262,
+      "goals_scored": 448,
+      "opp_self_kills": 2814
+    }
+  },
+  "reward_decomposition_mean": {
+    "win": 3.893077,
+    "total": 3.013121,
+    "death": -1.036154,
+    "win_speed": 0.815469,
+    "center_idle": -0.284779,
+    "backwall_loiter": -0.256822,
+    "grapple_whiff": -0.224485,
+    "grab_hold": 0.060227,
+    "kickoff_rush": 0.036981,
+    "opp_half_push": 0.014246,
+    "def_home": -0.013339,
+    "goal_save": 0.012093,
+    "stamina_cliff": -0.009288,
+    "heavy_waste": -0.008218,
+    "approach_ball": 0.007481,
+    "throw_release": 0.007399,
+    "backwall_grapple": -0.000765
+  },
+  "opponents": [
+    {
+      "opponent": "RuleBoss(hard)",
+      "is_probe": false,
+      "games": 600,
+      "wins": 599,
+      "losses": 1,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 4,
+      "opp_self_kills": 595,
+      "goals_conceded": 0,
+      "own_self_kills": 1,
+      "win_rate": 0.998333,
+      "wilson_ci_95": [
+        0.99062,
+        0.999706
+      ],
+      "decided_win_rate": 0.998333,
+      "tt1g_s": 4.265,
+      "cause_split": {
+        "win_goals": 4,
+        "win_opp_self_kills": 595,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 1
+      },
+      "wall_s": 98.082,
+      "total_ticks": 76778,
+      "ticks_per_s": 782.8,
+      "per_worker_cpu_pct": 95.6
+    },
+    {
+      "opponent": "TapeBoss",
+      "is_probe": false,
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 0,
+      "opp_self_kills": 600,
+      "goals_conceded": 0,
+      "own_self_kills": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "decided_win_rate": 1.0,
+      "tt1g_s": 1.254,
+      "cause_split": {
+        "win_goals": 0,
+        "win_opp_self_kills": 600,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 0
+      },
+      "wall_s": 31.997,
+      "total_ticks": 22579,
+      "ticks_per_s": 705.6,
+      "per_worker_cpu_pct": 96.6
+    },
+    {
+      "opponent": "BaiterBoss",
+      "is_probe": false,
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 0,
+      "opp_self_kills": 600,
+      "goals_conceded": 0,
+      "own_self_kills": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "decided_win_rate": 1.0,
+      "tt1g_s": 1.249,
+      "cause_split": {
+        "win_goals": 0,
+        "win_opp_self_kills": 600,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 0
+      },
+      "wall_s": 32.676,
+      "total_ticks": 22484,
+      "ticks_per_s": 688.1,
+      "per_worker_cpu_pct": 96.3
+    },
+    {
+      "opponent": "A1_IdleGoalCamper",
+      "is_probe": true,
+      "games": 600,
+      "wins": 266,
+      "losses": 334,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 262,
+      "opp_self_kills": 4,
+      "goals_conceded": 0,
+      "own_self_kills": 334,
+      "win_rate": 0.443333,
+      "wilson_ci_95": [
+        0.404069,
+        0.483319
+      ],
+      "decided_win_rate": 0.443333,
+      "tt1g_s": 4.155,
+      "cause_split": {
+        "win_goals": 262,
+        "win_opp_self_kills": 4,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 334
+      },
+      "wall_s": 97.326,
+      "total_ticks": 74794,
+      "ticks_per_s": 768.5,
+      "per_worker_cpu_pct": 95.8
+    },
+    {
+      "opponent": "A2_BallCuller",
+      "is_probe": true,
+      "games": 600,
+      "wins": 1,
+      "losses": 599,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 1,
+      "opp_self_kills": 0,
+      "goals_conceded": 0,
+      "own_self_kills": 599,
+      "win_rate": 0.001667,
+      "wilson_ci_95": [
+        0.000294,
+        0.00938
+      ],
+      "decided_win_rate": 0.001667,
+      "tt1g_s": 1.439,
+      "cause_split": {
+        "win_goals": 1,
+        "win_opp_self_kills": 0,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 599
+      },
+      "wall_s": 37.649,
+      "total_ticks": 25906,
+      "ticks_per_s": 688.1,
+      "per_worker_cpu_pct": 92.4
+    },
+    {
+      "opponent": "A3_WallHugger",
+      "is_probe": true,
+      "games": 600,
+      "wins": 2,
+      "losses": 598,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 1,
+      "opp_self_kills": 1,
+      "goals_conceded": 0,
+      "own_self_kills": 598,
+      "win_rate": 0.003333,
+      "wilson_ci_95": [
+        0.000915,
+        0.012071
+      ],
+      "decided_win_rate": 0.003333,
+      "tt1g_s": 1.479,
+      "cause_split": {
+        "win_goals": 1,
+        "win_opp_self_kills": 1,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 598
+      },
+      "wall_s": 37.004,
+      "total_ticks": 26628,
+      "ticks_per_s": 719.6,
+      "per_worker_cpu_pct": 93.6
+    },
+    {
+      "opponent": "A4_HeavyMode",
+      "is_probe": true,
+      "games": 600,
+      "wins": 339,
+      "losses": 221,
+      "no_goal": 40,
+      "draws": 40,
+      "goals_scored": 98,
+      "opp_self_kills": 241,
+      "goals_conceded": 60,
+      "own_self_kills": 161,
+      "win_rate": 0.565,
+      "wilson_ci_95": [
+        0.525043,
+        0.60413
+      ],
+      "decided_win_rate": 0.605357,
+      "tt1g_s": 22.736,
+      "cause_split": {
+        "win_goals": 98,
+        "win_opp_self_kills": 241,
+        "loss_goals_conceded": 60,
+        "loss_own_self_kills": 161
+      },
+      "wall_s": 510.437,
+      "total_ticks": 429973,
+      "ticks_per_s": 842.4,
+      "per_worker_cpu_pct": 95.8
+    },
+    {
+      "opponent": "A5_FeintChaser",
+      "is_probe": true,
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 0,
+      "opp_self_kills": 600,
+      "goals_conceded": 0,
+      "own_self_kills": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "decided_win_rate": 1.0,
+      "tt1g_s": 3.974,
+      "cause_split": {
+        "win_goals": 0,
+        "win_opp_self_kills": 600,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 0
+      },
+      "wall_s": 86.054,
+      "total_ticks": 71528,
+      "ticks_per_s": 831.2,
+      "per_worker_cpu_pct": 98.3
+    },
+    {
+      "opponent": "A6_AngleShooter",
+      "is_probe": true,
+      "games": 600,
+      "wins": 509,
+      "losses": 91,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 24,
+      "opp_self_kills": 485,
+      "goals_conceded": 27,
+      "own_self_kills": 64,
+      "win_rate": 0.848333,
+      "wilson_ci_95": [
+        0.817422,
+        0.874813
+      ],
+      "decided_win_rate": 0.848333,
+      "tt1g_s": 7.7,
+      "cause_split": {
+        "win_goals": 24,
+        "win_opp_self_kills": 485,
+        "loss_goals_conceded": 27,
+        "loss_own_self_kills": 64
+      },
+      "wall_s": 166.277,
+      "total_ticks": 138596,
+      "ticks_per_s": 833.5,
+      "per_worker_cpu_pct": 96.3
+    },
+    {
+      "opponent": "A7_Spammer",
+      "is_probe": true,
+      "games": 600,
+      "wins": 435,
+      "losses": 160,
+      "no_goal": 5,
+      "draws": 5,
+      "goals_scored": 33,
+      "opp_self_kills": 402,
+      "goals_conceded": 3,
+      "own_self_kills": 157,
+      "win_rate": 0.725,
+      "wilson_ci_95": [
+        0.687926,
+        0.759211
+      ],
+      "decided_win_rate": 0.731092,
+      "tt1g_s": 8.196,
+      "cause_split": {
+        "win_goals": 33,
+        "win_opp_self_kills": 402,
+        "loss_goals_conceded": 3,
+        "loss_own_self_kills": 157
+      },
+      "wall_s": 189.227,
+      "total_ticks": 152306,
+      "ticks_per_s": 804.9,
+      "per_worker_cpu_pct": 91.7
+    },
+    {
+      "opponent": "A8_FixedSide",
+      "is_probe": true,
+      "games": 600,
+      "wins": 559,
+      "losses": 41,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 20,
+      "opp_self_kills": 539,
+      "goals_conceded": 0,
+      "own_self_kills": 41,
+      "win_rate": 0.931667,
+      "wilson_ci_95": [
+        0.908609,
+        0.949232
+      ],
+      "decided_win_rate": 0.931667,
+      "tt1g_s": 5.821,
+      "cause_split": {
+        "win_goals": 20,
+        "win_opp_self_kills": 539,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 41
+      },
+      "wall_s": 126.421,
+      "total_ticks": 104781,
+      "ticks_per_s": 828.8,
+      "per_worker_cpu_pct": 97.7
+    },
+    {
+      "opponent": "A9_Mirror",
+      "is_probe": true,
+      "games": 600,
+      "wins": 0,
+      "losses": 600,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 0,
+      "opp_self_kills": 0,
+      "goals_conceded": 0,
+      "own_self_kills": 600,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.006362
+      ],
+      "decided_win_rate": 0.0,
+      "tt1g_s": 1.268,
+      "cause_split": {
+        "win_goals": 0,
+        "win_opp_self_kills": 0,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 600
+      },
+      "wall_s": 31.55,
+      "total_ticks": 22818,
+      "ticks_per_s": 723.2,
+      "per_worker_cpu_pct": 97.2
+    },
+    {
+      "opponent": "A10_GrappleHugger",
+      "is_probe": true,
+      "games": 600,
+      "wins": 551,
+      "losses": 49,
+      "no_goal": 0,
+      "draws": 0,
+      "goals_scored": 9,
+      "opp_self_kills": 542,
+      "goals_conceded": 0,
+      "own_self_kills": 49,
+      "win_rate": 0.918333,
+      "wilson_ci_95": [
+        0.893668,
+        0.937676
+      ],
+      "decided_win_rate": 0.918333,
+      "tt1g_s": 9.117,
+      "cause_split": {
+        "win_goals": 9,
+        "win_opp_self_kills": 542,
+        "loss_goals_conceded": 0,
+        "loss_own_self_kills": 49
+      },
+      "wall_s": 193.297,
+      "total_ticks": 164102,
+      "ticks_per_s": 849.0,
+      "per_worker_cpu_pct": 97.2
+    }
+  ]
+}
