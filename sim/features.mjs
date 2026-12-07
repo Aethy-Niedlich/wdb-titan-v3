@@ -250,7 +250,10 @@ export function computeRays16(state, selfId, mirror) {
 }
 
 export class ObsV3Tracker {
-  constructor() { this.reset(); }
+  constructor(opts = {}) {
+    this.includeRays = opts.includeRays !== false;
+    this.reset();
+  }
   reset() {
     this.ring = [];
     this.sent = new Array(LAST_RAW_MASKS).fill(0);
@@ -260,7 +263,7 @@ export class ObsV3Tracker {
   }
   observe(state, selfId, oppId, mirror, lastSentBits = 0) {
     const core = buildCore(state, selfId, oppId, mirror, lastSentBits, true);
-    const rays = computeRays16(state, selfId, mirror);
+    const rays = this.includeRays ? computeRays16(state, selfId, mirror) : null;
     const raw = (lastSentBits ?? 0) & 63;
 
     this.sent.pop();
@@ -276,13 +279,16 @@ export class ObsV3Tracker {
       if (this.ring.length > HISTORY_CAP) this.ring.pop();
     }
 
-    const out = new Float32Array(OBS_V3_SIZE);
+    const outLen = this.includeRays ? OBS_V3_SIZE : 316;
+    const out = new Float32Array(outLen);
     let p = 0;
     for (const off of CORE_OFFSETS) { out.set(this.ring[off].core, p); p += CORE_SIZE; }
     for (let i = 0; i < LAST_RAW_MASKS; i++) out[p++] = clip5(this.sent[i] / MASK_DIVISOR);
     out[p++] = clip5(this.heavyTrace);
     out[p++] = clip5(this.grappleTrace);
-    for (const off of RAY_OFFSETS) { out.set(this.ring[off].rays, p); p += N_RAYS * 2; }
+    if (this.includeRays) {
+      for (const off of RAY_OFFSETS) { out.set(this.ring[off].rays, p); p += N_RAYS * 2; }
+    }
     return out;
   }
 }
@@ -292,8 +298,8 @@ export function buildObsV1(state, selfId, oppId, mirror, lastSentBits = 0) {
 }
 
 export function buildObsForSize(obsSize, state, tracker, selfId, oppId, mirror, lastSentBits = 0) {
-  if (obsSize === OBS_V3_SIZE) {
-    if (!tracker) throw new Error('obsSize=444 requires an ObsV3Tracker instance');
+  if (obsSize === OBS_V3_SIZE || obsSize === 316) {
+    if (!tracker) throw new Error(`obsSize=${obsSize} requires an ObsV3Tracker instance`);
     return tracker.observe(state, selfId, oppId, mirror, lastSentBits);
   }
   const v1 = buildObsV1(state, selfId, oppId, mirror, lastSentBits);

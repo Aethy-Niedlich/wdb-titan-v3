@@ -24,7 +24,7 @@ def export_policy_json(model: PPO, path: str, with_meta: bool = False) -> None:
         "w": base64.b64encode(np.ascontiguousarray(l.weight.detach().cpu().numpy(), dtype="<f4").tobytes()).decode("ascii"),
         "b": base64.b64encode(np.ascontiguousarray(l.bias.detach().cpu().numpy(), dtype="<f4").tobytes()).decode("ascii"),
     } for l in layers]
-    out = {"format": "wdb-rl-policy/1", "obsSize": OBS_SIZE, "actionTable": ACTION_TABLE, "activation": "tanh", "layers": layers_json}
+    out = {"format": "wdb-rl-policy/1", "obsSize": int(layers_json[0]["in"]), "actionTable": ACTION_TABLE, "activation": "tanh", "layers": layers_json}
     if with_meta:
         out["timesteps"] = int(model.num_timesteps)
         out["exportedAt"] = datetime.now(timezone.utc).isoformat()
@@ -87,6 +87,8 @@ def main():
     ap.add_argument("--resume", type=str, default="models/wdb_bc.zip")
     ap.add_argument("--lr", type=float, default=1.2e-4)
     ap.add_argument("--start-tier", type=int, default=3)
+    ap.add_argument("--no-rays", action="store_true")
+    ap.add_argument("--arch", choices=["titan", "256x256"], default="titan")
     ap.add_argument("--out", type=str, default="models/wdb_ppo.zip")
     args = ap.parse_args()
 
@@ -117,7 +119,7 @@ def main():
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Starting wdb-titan-v3 PPO ({args.workers}x{args.k}={args.workers*args.k} envs, obs={OBS_SIZE}, act={len(ACTION_TABLE)}) on {dev}")
-    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=tier, selfplay_dir=str(sp_pool))
+    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=tier, selfplay_dir=str(sp_pool), no_rays=args.no_rays)
     env.reload_pool(compute_pfsp_weights(sp_pool, pfsp_ema))
 
     if args.resume and Path(args.resume).exists():
@@ -130,13 +132,14 @@ def main():
         model = PPO(
             "MlpPolicy", env, learning_rate=args.lr, n_steps=256, batch_size=256, n_epochs=6,
             gamma=0.9985, gae_lambda=0.97, ent_coef=0.0055, clip_range=0.15,
-            policy_kwargs={"net_arch": {"pi": [512, 512, 256], "vf": [512, 512, 256]}, "activation_fn": torch.nn.Tanh},
+            policy_kwargs={"net_arch": ({"pi": [256, 256], "vf": [256, 256]} if args.arch == "256x256" else {"pi": [512, 512, 256], "vf": [512, 512, 256]}), "activation_fn": torch.nn.Tanh},
             verbose=1, device=dev,
         )
 
     bc_obs_t = bc_probs_t = bc_opt = None
     if Path("data/bc_obs.bin").exists() and Path("models/wdb_bc.zip").exists():
         bc_np = np.fromfile("data/bc_obs.bin", dtype="<f4").reshape(-1, OBS_SIZE)
+        if args.no_rays: bc_np = bc_np[:, :316].copy()
         bc_model = PPO.load("models/wdb_bc.zip", device=dev)
         bc_obs_t = torch.from_numpy(bc_np).to(dev)
         probs_chunks = []

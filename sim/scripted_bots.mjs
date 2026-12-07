@@ -541,3 +541,162 @@ export class JsBaiterBoss {
     return isRed ? mirrorBits(bits) : bits;
   }
 }
+
+// ── A1-A10 Scripted Adversary Probe Battery ─────────────────────────────────
+function _toWorld(isRed, bits) { return isRed ? mirrorBits(bits) : bits; }
+
+export class A1IdleGoalCamper {
+  reset() {}
+  act() { return 0; }
+}
+
+export class A2BallCuller {
+  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, false, false, book); }
+  reset() { this.helper.reset(); }
+  act(state, oppId, selfId, stepNum) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
+    const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
+    const spotX = bx < 365 ? Math.max(55, Math.min(180, bx - 55)) : 120;
+    let bits = 0;
+    if (oy >= 454.5) {
+      const wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, (spotX - ox) * 2.2));
+      if (wv > ovx + 6) bits = RIGHT; else if (wv < ovx - 6) bits = LEFT;
+    }
+    const flight = simFlight(bx, by, bvx, bvy, 1.2);
+    bits = this.helper.safetyLayer(ox, oy, ovx, o.yv, flight, bits, o.stamina ?? 1000, false, stepNum) & ~GRAPPLE;
+    return _toWorld(isRed, bits);
+  }
+}
+
+export class A3WallHugger {
+  reset() {}
+  act(state, oppId) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x);
+    const ox = cx(o.x), bx = cx(state.ball.x), by = state.ball.y;
+    const dist = Math.hypot(bx - ox, by - o.y);
+    let bits = 0;
+    if (bx < 110 && dist < 70) bits = RIGHT | (by < o.y - 10 ? UP : 0);
+    else if (ox > 48) bits = LEFT;
+    return _toWorld(isRed, bits);
+  }
+}
+
+export class A4HeavyMode {
+  constructor(book = null) { this.boss = new JsRuleBoss(false, false, 1, false, false, book); }
+  reset() { this.boss.reset(); }
+  act(state, oppId, selfId, stepNum) {
+    if (state.ftu >= 0) return 0;
+    const bits = this.boss.act(state, oppId, selfId, stepNum) | HEAVY;
+    return bits;
+  }
+}
+
+export class A5FeintChaser {
+  reset() {}
+  act(state, oppId) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
+    const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y;
+    const dist = Math.hypot(bx - ox, by - oy);
+    if (dist <= 30.5 || (dist < 48 && ox < bx)) return _toWorld(isRed, LEFT);
+    let bits = ox < Math.min(340, bx - 15) ? RIGHT : LEFT;
+    if (oy >= 454.5 && by < 410 && Math.abs(bx - ox) < 75) bits |= UP;
+    return _toWorld(isRed, bits);
+  }
+}
+
+export class A6AngleShooter {
+  constructor(book = null) { this.boss = new JsRuleBoss(false, true, 1, true, false, book); }
+  reset() { this.boss.reset(); }
+  act(state, oppId, selfId, stepNum) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
+    const bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
+    if (o.holdingBall) {
+      const fl = simFlight(bx, by, bvx, bvy, 1.5);
+      const wideShot = fl.some((q) => inNet(q[1], q[2], 'theirs') || (q[1] > 560 && q[2] > 280 && q[3] > 220));
+      if (wideShot) return 0;
+    }
+    return this.boss.act(state, oppId, selfId, stepNum);
+  }
+}
+
+export class A7Spammer {
+  constructor() { this.seed = 12345; this.hold = 0; }
+  reset() { this.seed = 12345; this.hold = 0; }
+  act(state, oppId, _selfId, stepNum) {
+    if (state.ftu >= 0) return 0;
+    if (stepNum % 3 === 0) {
+      this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+      const h = [0, LEFT, RIGHT][this.seed % 3];
+      const v = [0, UP, DOWN][(this.seed >>> 4) % 3];
+      const m = [0, HEAVY, GRAPPLE, HEAVY | GRAPPLE][(this.seed >>> 8) % 4];
+      this.hold = h | v | m;
+    }
+    return this.hold;
+  }
+}
+
+export class A8FixedSide {
+  reset() {}
+  act(state, oppId) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x);
+    const ox = cx(o.x), oy = o.y, bx = cx(state.ball.x), by = state.ball.y;
+    const dist = Math.hypot(bx - ox, by - oy);
+    let bits = 0;
+    if (ox > bx - 28) bits = LEFT;
+    else {
+      bits = RIGHT;
+      if (oy >= 454.5 && by < 430 && dist < 110) bits |= UP;
+      if (dist <= 105 && dist >= 34 && ox < bx - 12 && (o.stamina ?? 1000) >= 540) bits |= GRAPPLE;
+    }
+    return _toWorld(isRed, bits);
+  }
+}
+
+export class A9Mirror {
+  constructor() { this.q = [0, 0, 0]; }
+  reset() { this.q = [0, 0, 0]; }
+  act(state, oppId, _selfId, _stepNum, learnerCanonRaw = 0) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    this.q.push(learnerCanonRaw & 63);
+    const delayed = this.q.shift() ?? 0;
+    return o.team === TEAM_RED ? mirrorBits(delayed) : delayed;
+  }
+}
+
+export class A10GrappleHugger {
+  reset() {}
+  act(state, oppId) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x);
+    const ox = cx(o.x), oy = o.y;
+    let bits = GRAPPLE;
+    if (ox < 310) bits |= RIGHT;
+    if (oy >= 454.5) bits |= UP;
+    return _toWorld(isRed, bits);
+  }
+}
+
+export const ADVERSARY_MODES = {
+  A1_IdleGoalCamper: (b) => new A1IdleGoalCamper(b),
+  A2_BallCuller:     (b) => new A2BallCuller(b),
+  A3_WallHugger:     (b) => new A3WallHugger(b),
+  A4_HeavyMode:      (b) => new A4HeavyMode(b),
+  A5_FeintChaser:    (b) => new A5FeintChaser(b),
+  A6_AngleShooter:   (b) => new A6AngleShooter(b),
+  A7_Spammer:        (b) => new A7Spammer(b),
+  A8_FixedSide:      (b) => new A8FixedSide(b),
+  A9_Mirror:         (b) => new A9Mirror(b),
+  A10_GrappleHugger: (b) => new A10GrappleHugger(b),
+};

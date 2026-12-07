@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WdbEngine, PPM } from '../sim/wdb_engine.mjs';
+import { WdbPolicy } from '../sim/policy.mjs';
 import {
   WIDTH, ACTION_TABLE_V1, ACTION_TABLE_V2, OBS_SIZE, ObsV3Tracker, buildObsForSize,
   mirrorBits, TEAM_RED, TEAM_BLUE, LEFT, RIGHT, UP, DOWN, HEAVY, GRAPPLE,
@@ -9,52 +10,14 @@ import { REWARD_TERM_NAMES, emptyRewardBreakdown, stepReward } from '../sim/rewa
 import { loadTapeBook, expectedBallAt, JsRuleBoss, JsTapeBoss, JsBaiterBoss } from '../sim/scripted_bots.mjs';
 
 const K = Number(process.argv[2] || 16);
-const REC_BYTES = OBS_SIZE * 4 + 4 + 1 + 1 + 1 + 2 + 2 + 1;
+const NO_RAYS = process.argv.includes('--no-rays');
+const ACTIVE_OBS_SIZE = NO_RAYS ? 316 : OBS_SIZE;
+const REC_BYTES = ACTIVE_OBS_SIZE * 4 + 4 + 1 + 1 + 1 + 2 + 2 + 1;
 const MAX_STEPS = 1200;
 
 const tapeFile = path.resolve('data/kickoff_tapes.json');
 const BOOK = loadTapeBook(tapeFile);
 const { ALL_TAPES, SIM_TAPES } = BOOK;
-
-class JsOppPolicy {
-  constructor(jsonPath) {
-    const d = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    this.actionTable = d.actionTable || ACTION_TABLE_V1;
-    this.inSize = d.obsSize || d.layers[0].in;
-    this.layers = d.layers.map((l) => {
-      const wb = Buffer.from(l.w, 'base64'), bb = Buffer.from(l.b, 'base64');
-      const w = new Float32Array(l.in * l.out), b = new Float32Array(l.out);
-      for (let i = 0; i < w.length; i++) w[i] = wb.readFloatLE(i * 4);
-      for (let i = 0; i < b.length; i++) b[i] = bb.readFloatLE(i * 4);
-      return { inSize: l.in, outSize: l.out, w, b };
-    });
-  }
-  actBits(obsFull, temp = 0.65) {
-    let x = this.inSize < obsFull.length ? obsFull.subarray(0, this.inSize) : obsFull;
-    for (let li = 0; li < this.layers.length; li++) {
-      const { inSize, outSize, w, b } = this.layers[li];
-      const y = new Float32Array(outSize), isLast = li === this.layers.length - 1;
-      for (let o = 0; o < outSize; o++) {
-        let sum = b[o]; const row = o * inSize;
-        for (let i = 0; i < inSize; i++) sum += w[row + i] * x[i];
-        y[o] = isLast ? sum : Math.tanh(sum);
-      }
-      x = y;
-    }
-    if (temp <= 0) {
-      let bi = 0, bv = -1e9;
-      for (let i = 0; i < x.length; i++) if (x[i] > bv) { bv = x[i]; bi = i; }
-      return this.actionTable[bi] ?? 0;
-    }
-    let maxV = -1e9;
-    for (let i = 0; i < x.length; i++) if (x[i] > maxV) maxV = x[i];
-    let sumExp = 0; const probs = new Float64Array(x.length);
-    for (let i = 0; i < x.length; i++) { probs[i] = Math.exp((x[i] - maxV) / temp); sumExp += probs[i]; }
-    let r = Math.random() * sumExp;
-    for (let i = 0; i < probs.length; i++) { r -= probs[i]; if (r <= 0) return this.actionTable[i] ?? 0; }
-    return this.actionTable[0] ?? 0;
-  }
-}
 
 const BACKPLAY_STATES = [];
 const DEFENSE_STATES = [];
@@ -155,7 +118,7 @@ function reloadPool(cfg) {
     const fp = path.join(dir, fn);
     const mt = fs.statSync(fp).mtimeMs;
     let c = poolCache.get(fp);
-    if (!c || mt > c.mt) { c = { mt, pol: new JsOppPolicy(fp) }; poolCache.set(fp, c); }
+    if (!c || mt > c.mt) { c = { mt, pol: WdbPolicy.fromFile(fp) }; poolCache.set(fp, c); }
     next.push({ name: fn, weight: Math.max(0.05, Number(weights[fn] ?? 1.0)), policy: c.pol });
   }
   poolList = next;
@@ -164,7 +127,7 @@ function reloadPool(cfg) {
 class SlotEnv {
   constructor() {
     this.eng = new WdbEngine();
-    this.selfTracker = new ObsV3Tracker();
+    this.selfTracker = new ObsV3Tracker({ includeRays: !NO_RAYS });
     this.oppTracker = new ObsV3Tracker();
     this.easyBoss = new JsRuleBoss(false, false, 3, false, false, BOOK);
     this.medBoss  = new JsRuleBoss(false, false, 1, false, false, BOOK);
@@ -282,9 +245,9 @@ class SlotEnv {
       const aStep = Math.max(0, this.activeSteps - 1);
       if (this.mode === MODE_IDLE) oppBits = 0;
       else if (this.mode === MODE_SP && this.oppPolicy) {
-        const trk = this.oppPolicy.inSize === OBS_SIZE ? this.oppTracker : null;
-        const oppObs = buildObsForSize(this.oppPolicy.inSize, prev, trk, this.oppId, this.selfId, !this.mirror, this.oppLastSentBits);
-        const oppRaw = this.oppPolicy.actBits(oppObs, this.oppTemp);
+        const trk = (this.oppPolicy.obsSize === OBS_SIZE || this.oppPolicy.obsSize === 316) ? this.oppTracker : null;
+        const oppObs = buildObsForSize(this.oppPolicy.obsSize, prev, trk, this.oppId, this.selfId, !this.mirror, this.oppLastSentBits);
+        const oppRaw = this.oppPolicy.actRawBits(oppObs, this.oppTemp);
         this.oppLastSentBits = oppRaw;
         oppBits = (!this.mirror) ? mirrorBits(oppRaw) : oppRaw;
       } else if (this.mode === MODE_TAPE && !this.tapeBroken && this.tape && aStep < this.tape.canon.length) {
@@ -330,8 +293,8 @@ class SlotEnv {
       ? this.reset(((Math.random() * 1e9) | 0) + 1)
       : this.selfTracker.observe(curr, this.selfId, this.oppId, this.mirror, this.lastSentBits);
 
-    for (let i = 0; i < OBS_SIZE; i++) outBuf.writeFloatLE(nextObs[i], off + i * 4);
-    const metaOff = off + OBS_SIZE * 4;
+    for (let i = 0; i < ACTIVE_OBS_SIZE; i++) outBuf.writeFloatLE(nextObs[i], off + i * 4);
+    const metaOff = off + ACTIVE_OBS_SIZE * 4;
     outBuf.writeFloatLE(rwRes.total, metaOff);
     outBuf.writeUInt8(done ? 1 : 0, metaOff + 4);
     outBuf.writeInt8(winCode, metaOff + 5);
@@ -358,7 +321,7 @@ process.stdin.on('data', (chunk) => {
       for (let i = 0; i < K; i++) {
         const obs = envs[i].reset(seed + i * 7919);
         const off = i * REC_BYTES;
-        for (let j = 0; j < OBS_SIZE; j++) outBuf.writeFloatLE(obs[j], off + j * 4);
+        for (let j = 0; j < ACTIVE_OBS_SIZE; j++) outBuf.writeFloatLE(obs[j], off + j * 4);
       }
       process.stdout.write(outBuf);
     } else if (cmd === 2) {

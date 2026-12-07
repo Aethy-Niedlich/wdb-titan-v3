@@ -15,10 +15,13 @@ def main():
     ap.add_argument("--warmup-steps", type=int, default=65536)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--k", type=int, default=16)
+    ap.add_argument("--no-rays", action="store_true")
+    ap.add_argument("--arch", choices=["titan", "256x256"], default="titan")
     ap.add_argument("--out", type=str, default="models/wdb_bc.zip")
     args = ap.parse_args()
 
     obs_all = np.fromfile("data/bc_obs.bin", dtype="<f4").reshape(-1, OBS_SIZE)
+    if args.no_rays: obs_all = obs_all[:, :316].copy()
     raw_masks = np.fromfile("data/bc_act.bin", dtype="<i4").astype(np.int64)
     mask_to_id = {m: i for i, m in enumerate(ACTION_TABLE)}
 
@@ -45,12 +48,13 @@ def main():
     weights[nz] = np.clip((float(counts.max()) / counts[nz]) ** 0.35, 1.0, 4.5)
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=3, selfplay_dir="models/selfplay_pool")
+    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=3, selfplay_dir="models/selfplay_pool", no_rays=args.no_rays)
     env.reload_pool({})
+    net_arch = {"pi": [256, 256], "vf": [256, 256]} if args.arch == "256x256" else {"pi": [512, 512, 256], "vf": [512, 512, 256]}
     model = PPO(
         "MlpPolicy", env, learning_rate=1.2e-4, n_steps=256, batch_size=256, n_epochs=6,
         gamma=0.9985, gae_lambda=0.97, ent_coef=0.0055, clip_range=0.15,
-        policy_kwargs={"net_arch": {"pi": [512, 512, 256], "vf": [512, 512, 256]}, "activation_fn": torch.nn.Tanh},
+        policy_kwargs={"net_arch": net_arch, "activation_fn": torch.nn.Tanh},
         verbose=1, device=dev,
     )
     tot_params = sum(p.numel() for p in model.policy.parameters())

@@ -2,7 +2,7 @@ const WIDTH = 730, HALF_W = 365, BALL_MAX_V = 600, MAX_STEPS = 1200;
 const GRAPPLE = 32, HEAVY = 16;
 
 export const REWARD_TERM_NAMES = [
-  'death', 'win', 'win_speed', 'loss', 'stamina_cliff', 'grapple_whiff',
+  'death', 'win', 'win_speed', 'stamina_cliff', 'grapple_whiff',
   'backwall_grapple', 'goal_save', 'heavy_waste', 'center_idle',
   'backwall_loiter', 'def_home', 'kickoff_rush', 'grab_hold',
   'throw_release', 'approach_ball', 'opp_half_push',
@@ -16,7 +16,7 @@ export function emptyRewardBreakdown() {
 }
 
 export function stepReward({
-  prev, curr, winner, selfId, selfTeam, oppTeam, mirror, execRaw,
+  prev, curr, winner, selfId, selfTeam, mirror, execRaw,
   activeSteps, centerIdleTicks, wasGoalThreat, sc,
 }) {
   const terms = emptyRewardBreakdown();
@@ -36,8 +36,6 @@ export function stepReward({
   if (winner === selfTeam) {
     terms.win += 6.0;
     terms.win_speed += 1.5 * Math.max(0, 1 - activeSteps / MAX_STEPS);
-  } else if (winner === oppTeam && meCurr.alive) {
-    terms.loss -= 3.2;
   }
 
   if (meCurr.alive && curr.ftu < 0) {

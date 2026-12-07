@@ -35,22 +35,26 @@ def _read_exact(stream, n: int) -> bytes:
 
 
 class WdbTurboVecEnv(VecEnv):
-    def __init__(self, n_workers: int = 4, k_per_worker: int = 16, tier: int = 3, selfplay_dir: str = "models/selfplay_pool"):
+    def __init__(self, n_workers: int = 4, k_per_worker: int = 16, tier: int = 3, selfplay_dir: str = "models/selfplay_pool", no_rays: bool = False):
         self.n_workers = n_workers
         self.k_per_worker = k_per_worker
         self.tier = tier
         self.selfplay_dir = selfplay_dir
         self.pool_names: list[str] = []
+        self.no_rays = bool(no_rays)
+        self.obs_size = 316 if self.no_rays else OBS_SIZE
+        self.rec_bytes = self.obs_size * 4 + 12
+        self.step_dtype = np.dtype([("obs", "<f4", (self.obs_size,)), ("rew", "<f4"), ("done", "u1"), ("win", "i1"), ("mode", "u1"), ("opp_idx", "<i2"), ("tape_idx", "<i2"), ("pad", "u1", (1,))])
         super().__init__(
             n_workers * k_per_worker,
-            spaces.Box(-5.0, 5.0, shape=(OBS_SIZE,), dtype=np.float32),
+            spaces.Box(-5.0, 5.0, shape=(self.obs_size,), dtype=np.float32),
             spaces.Discrete(len(ACTION_TABLE)),
         )
         bridge = Path(__file__).resolve().parent / "turbo_bridge.mjs"
         self.err_logs = [Path(f"/tmp/wdb_turbo_worker_{i}.log") for i in range(n_workers)]
         self._err_handles = [open(p, "w+b") for p in self.err_logs]
         self.procs = [
-            subprocess.Popen(["node", str(bridge), str(k_per_worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err_handles[i], bufsize=0)
+            subprocess.Popen(["node", str(bridge), str(k_per_worker)] + (["--no-rays"] if self.no_rays else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err_handles[i], bufsize=0)
             for i in range(n_workers)
         ]
         self.pool = ThreadPoolExecutor(max_workers=n_workers)
@@ -94,7 +98,7 @@ class WdbTurboVecEnv(VecEnv):
         def _do(idx):
             p = self.procs[idx]
             p.stdin.write(struct.pack("<BBI", 1, self.tier, 1000 + idx * 10007)); p.stdin.flush()
-            return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * REC_BYTES), dtype=STEP_DTYPE)["obs"].copy()
+            return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * self.rec_bytes), dtype=self.step_dtype)["obs"].copy()
         return np.concatenate(list(self.pool.map(_do, range(self.n_workers))), axis=0)
 
     def step_async(self, actions: np.ndarray) -> None:
@@ -105,7 +109,7 @@ class WdbTurboVecEnv(VecEnv):
             p = self.procs[idx]
             p.stdin.write(b"\x04" + self._actions[idx].tobytes()); p.stdin.flush()
             try:
-                return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * REC_BYTES), dtype=STEP_DTYPE).copy()
+                return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * self.rec_bytes), dtype=self.step_dtype).copy()
             except Exception as e:
                 err_txt = self.err_logs[idx].read_text(encoding="utf-8", errors="replace") if self.err_logs[idx].exists() else ""
                 raise RuntimeError(f"{e}\n[worker {idx} stderr]\n{err_txt}") from e
