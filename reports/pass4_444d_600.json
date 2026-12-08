@@ -1,0 +1,639 @@
+{
+  "candidate": {
+    "name": "wdb.policy.json",
+    "obsSize": 444,
+    "nActions": 42
+  },
+  "games_per_pair": 600,
+  "lag": 0,
+  "temp": 0.05,
+  "fast_shot_threshold_px_s": 150.0,
+  "throughput": {
+    "wall_s": 1699.393,
+    "total_ticks": 1403144,
+    "ticks_per_s": 825.7,
+    "per_worker_cpu_pct": 96.7,
+    "workers": 4,
+    "nproc": 4
+  },
+  "aggregate_cause_split": {
+    "wins": 5331,
+    "goals": 719,
+    "opp_m1": 4612,
+    "opp_m1_shot": 162,
+    "opp_m1_blunder": 4450,
+    "opp_m4": 0,
+    "self_m1": 2935,
+    "self_m1_fast": 2225,
+    "self_m1_slow": 710,
+    "self_m3": 87,
+    "self_m4": 0
+  },
+  "worst_opponent_win_rate": 0.0,
+  "worst_opponent_name": "A2_BallCuller",
+  "exploitability_proxy": 1.0,
+  "reward_decomposition_mean": {
+    "win": 3.807857,
+    "total": 2.906475,
+    "death": -1.079286,
+    "win_speed": 0.794744,
+    "center_idle": -0.268079,
+    "backwall_loiter": -0.238893,
+    "grapple_whiff": -0.22154,
+    "grab_hold": 0.060626,
+    "kickoff_rush": 0.040166,
+    "def_home": -0.015372,
+    "opp_half_push": 0.01502,
+    "goal_save": 0.012198,
+    "approach_ball": 0.009707,
+    "stamina_cliff": -0.009107,
+    "heavy_waste": -0.007719,
+    "throw_release": 0.006979,
+    "backwall_grapple": -0.000827
+  },
+  "opponents": [
+    {
+      "opponent": "DoNothing",
+      "games": 600,
+      "wins": 269,
+      "losses": 331,
+      "no_goal": 0,
+      "win_rate": 0.448333,
+      "wilson_ci_95": [
+        0.408994,
+        0.48833
+      ],
+      "median_self_survival_s": 1.367,
+      "median_decision_s": 1.367,
+      "our_deaths": {
+        "m1": 331,
+        "m1_fast_ball": 331,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 428.1
+      },
+      "opp_deaths": {
+        "m1": 2,
+        "m1_shot": 0,
+        "m1_blunder": 2,
+        "m3_goal": 267,
+        "m4": 0,
+        "median_ball_speed_px_s": 22.65
+      },
+      "goals": {
+        "scored": 267,
+        "conceded": 0,
+        "median_entry_speed_px_s": 189.7,
+        "sources": {
+          "unattributed": 267
+        }
+      },
+      "wall_s": 92.752,
+      "total_ticks": 74648,
+      "ticks_per_s": 804.8,
+      "per_worker_cpu_pct": 95.3
+    },
+    {
+      "opponent": "RuleBoss(hard)",
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "median_self_survival_s": 2.1,
+      "median_decision_s": 2.1,
+      "our_deaths": {
+        "m1": 0,
+        "m1_fast_ball": 0,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "opp_deaths": {
+        "m1": 596,
+        "m1_shot": 5,
+        "m1_blunder": 591,
+        "m3_goal": 4,
+        "m4": 0,
+        "median_ball_speed_px_s": 76.4
+      },
+      "goals": {
+        "scored": 4,
+        "conceded": 0,
+        "median_entry_speed_px_s": 505.3,
+        "sources": {
+          "loser_own_goal_grapple_throw": 2,
+          "unattributed": 2
+        }
+      },
+      "wall_s": 93.457,
+      "total_ticks": 76537,
+      "ticks_per_s": 819.0,
+      "per_worker_cpu_pct": 97.3
+    },
+    {
+      "opponent": "TapeBoss",
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "median_self_survival_s": 1.25,
+      "median_decision_s": 1.25,
+      "our_deaths": {
+        "m1": 0,
+        "m1_fast_ball": 0,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "opp_deaths": {
+        "m1": 600,
+        "m1_shot": 1,
+        "m1_blunder": 599,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.5
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 31.305,
+      "total_ticks": 22578,
+      "ticks_per_s": 721.2,
+      "per_worker_cpu_pct": 97.0
+    },
+    {
+      "opponent": "BaiterBoss",
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "median_self_survival_s": 1.25,
+      "median_decision_s": 1.25,
+      "our_deaths": {
+        "m1": 0,
+        "m1_fast_ball": 0,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "opp_deaths": {
+        "m1": 600,
+        "m1_shot": 0,
+        "m1_blunder": 600,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.3
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 31.312,
+      "total_ticks": 22486,
+      "ticks_per_s": 718.1,
+      "per_worker_cpu_pct": 97.1
+    },
+    {
+      "opponent": "A1_IdleGoalCamper",
+      "games": 600,
+      "wins": 264,
+      "losses": 336,
+      "no_goal": 0,
+      "win_rate": 0.44,
+      "wilson_ci_95": [
+        0.400788,
+        0.479975
+      ],
+      "median_self_survival_s": 1.367,
+      "median_decision_s": 1.367,
+      "our_deaths": {
+        "m1": 336,
+        "m1_fast_ball": 336,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 428.1
+      },
+      "opp_deaths": {
+        "m1": 4,
+        "m1_shot": 0,
+        "m1_blunder": 4,
+        "m3_goal": 260,
+        "m4": 0,
+        "median_ball_speed_px_s": 13.1
+      },
+      "goals": {
+        "scored": 260,
+        "conceded": 0,
+        "median_entry_speed_px_s": 189.7,
+        "sources": {
+          "unattributed": 260
+        }
+      },
+      "wall_s": 90.767,
+      "total_ticks": 74465,
+      "ticks_per_s": 820.4,
+      "per_worker_cpu_pct": 96.2
+    },
+    {
+      "opponent": "A2_BallCuller",
+      "games": 600,
+      "wins": 0,
+      "losses": 600,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.006362
+      ],
+      "median_self_survival_s": 1.367,
+      "median_decision_s": 1.367,
+      "our_deaths": {
+        "m1": 600,
+        "m1_fast_ball": 422,
+        "m1_slow_ball": 178,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 316.8
+      },
+      "opp_deaths": {
+        "m1": 0,
+        "m1_shot": 0,
+        "m1_blunder": 0,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 34.418,
+      "total_ticks": 25069,
+      "ticks_per_s": 728.4,
+      "per_worker_cpu_pct": 95.9
+    },
+    {
+      "opponent": "A3_WallHugger",
+      "games": 600,
+      "wins": 0,
+      "losses": 600,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.006362
+      ],
+      "median_self_survival_s": 1.367,
+      "median_decision_s": 1.367,
+      "our_deaths": {
+        "m1": 600,
+        "m1_fast_ball": 409,
+        "m1_slow_ball": 191,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 316.8
+      },
+      "opp_deaths": {
+        "m1": 0,
+        "m1_shot": 0,
+        "m1_blunder": 0,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 34.914,
+      "total_ticks": 25452,
+      "ticks_per_s": 729.0,
+      "per_worker_cpu_pct": 95.8
+    },
+    {
+      "opponent": "A4_HeavyMode",
+      "games": 600,
+      "wins": 359,
+      "losses": 197,
+      "no_goal": 44,
+      "win_rate": 0.598333,
+      "wilson_ci_95": [
+        0.558601,
+        0.636814
+      ],
+      "median_self_survival_s": 21.467,
+      "median_decision_s": 21.033,
+      "our_deaths": {
+        "m1": 142,
+        "m1_fast_ball": 85,
+        "m1_slow_ball": 57,
+        "m3": 55,
+        "m4": 0,
+        "median_ball_speed_px_s": 175.2
+      },
+      "opp_deaths": {
+        "m1": 251,
+        "m1_shot": 55,
+        "m1_blunder": 196,
+        "m3_goal": 108,
+        "m4": 0,
+        "median_ball_speed_px_s": 51.7
+      },
+      "goals": {
+        "scored": 108,
+        "conceded": 55,
+        "median_entry_speed_px_s": 259.0,
+        "sources": {
+          "unattributed": 45,
+          "loser_own_goal_grapple_throw": 49,
+          "winner_grapple_throw": 14
+        }
+      },
+      "wall_s": 507.723,
+      "total_ticks": 432416,
+      "ticks_per_s": 851.7,
+      "per_worker_cpu_pct": 96.3
+    },
+    {
+      "opponent": "A5_FeintChaser",
+      "games": 600,
+      "wins": 600,
+      "losses": 0,
+      "no_goal": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.993638,
+        1.0
+      ],
+      "median_self_survival_s": 3.967,
+      "median_decision_s": 3.967,
+      "our_deaths": {
+        "m1": 0,
+        "m1_fast_ball": 0,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "opp_deaths": {
+        "m1": 600,
+        "m1_shot": 0,
+        "m1_blunder": 600,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 94.9
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 85.421,
+      "total_ticks": 71465,
+      "ticks_per_s": 836.6,
+      "per_worker_cpu_pct": 98.3
+    },
+    {
+      "opponent": "A6_AngleShooter",
+      "games": 600,
+      "wins": 494,
+      "losses": 106,
+      "no_goal": 0,
+      "win_rate": 0.823333,
+      "wilson_ci_95": [
+        0.790787,
+        0.851765
+      ],
+      "median_self_survival_s": 4.133,
+      "median_decision_s": 4.133,
+      "our_deaths": {
+        "m1": 77,
+        "m1_fast_ball": 27,
+        "m1_slow_ball": 50,
+        "m3": 29,
+        "m4": 0,
+        "median_ball_speed_px_s": 148.0
+      },
+      "opp_deaths": {
+        "m1": 469,
+        "m1_shot": 41,
+        "m1_blunder": 428,
+        "m3_goal": 25,
+        "m4": 0,
+        "median_ball_speed_px_s": 110.0
+      },
+      "goals": {
+        "scored": 25,
+        "conceded": 29,
+        "median_entry_speed_px_s": 238.5,
+        "sources": {
+          "unattributed": 10,
+          "winner_grapple_throw": 2,
+          "loser_own_goal_grapple_throw": 11,
+          "loser_own_goal_hit": 2
+        }
+      },
+      "wall_s": 171.064,
+      "total_ticks": 141536,
+      "ticks_per_s": 827.4,
+      "per_worker_cpu_pct": 97.5
+    },
+    {
+      "opponent": "A7_Spammer",
+      "games": 600,
+      "wins": 431,
+      "losses": 166,
+      "no_goal": 3,
+      "win_rate": 0.718333,
+      "wilson_ci_95": [
+        0.68104,
+        0.752848
+      ],
+      "median_self_survival_s": 5.633,
+      "median_decision_s": 5.633,
+      "our_deaths": {
+        "m1": 163,
+        "m1_fast_ball": 8,
+        "m1_slow_ball": 155,
+        "m3": 3,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.6
+      },
+      "opp_deaths": {
+        "m1": 395,
+        "m1_shot": 7,
+        "m1_blunder": 388,
+        "m3_goal": 36,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.4
+      },
+      "goals": {
+        "scored": 36,
+        "conceded": 3,
+        "median_entry_speed_px_s": 240.3,
+        "sources": {
+          "winner_grapple_throw": 16,
+          "unattributed": 20
+        }
+      },
+      "wall_s": 179.256,
+      "total_ticks": 148153,
+      "ticks_per_s": 826.5,
+      "per_worker_cpu_pct": 95.8
+    },
+    {
+      "opponent": "A8_FixedSide",
+      "games": 600,
+      "wins": 565,
+      "losses": 35,
+      "no_goal": 0,
+      "win_rate": 0.941667,
+      "wilson_ci_95": [
+        0.919953,
+        0.957761
+      ],
+      "median_self_survival_s": 5.867,
+      "median_decision_s": 5.867,
+      "our_deaths": {
+        "m1": 35,
+        "m1_fast_ball": 7,
+        "m1_slow_ball": 28,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.7
+      },
+      "opp_deaths": {
+        "m1": 553,
+        "m1_shot": 52,
+        "m1_blunder": 501,
+        "m3_goal": 12,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.6
+      },
+      "goals": {
+        "scored": 12,
+        "conceded": 0,
+        "median_entry_speed_px_s": 327.5,
+        "sources": {
+          "winner_grapple_throw": 12
+        }
+      },
+      "wall_s": 124.174,
+      "total_ticks": 103080,
+      "ticks_per_s": 830.1,
+      "per_worker_cpu_pct": 97.6
+    },
+    {
+      "opponent": "A9_Mirror",
+      "games": 600,
+      "wins": 0,
+      "losses": 600,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.006362
+      ],
+      "median_self_survival_s": 1.267,
+      "median_decision_s": 1.267,
+      "our_deaths": {
+        "m1": 600,
+        "m1_fast_ball": 600,
+        "m1_slow_ball": 0,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 457.4
+      },
+      "opp_deaths": {
+        "m1": 0,
+        "m1_shot": 0,
+        "m1_blunder": 0,
+        "m3_goal": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": null
+      },
+      "goals": {
+        "scored": 0,
+        "conceded": 0,
+        "median_entry_speed_px_s": null,
+        "sources": {}
+      },
+      "wall_s": 31.407,
+      "total_ticks": 22829,
+      "ticks_per_s": 726.9,
+      "per_worker_cpu_pct": 97.2
+    },
+    {
+      "opponent": "A10_GrappleHugger",
+      "games": 600,
+      "wins": 549,
+      "losses": 51,
+      "no_goal": 0,
+      "win_rate": 0.915,
+      "wilson_ci_95": [
+        0.88996,
+        0.93476
+      ],
+      "median_self_survival_s": 5.733,
+      "median_decision_s": 5.733,
+      "our_deaths": {
+        "m1": 51,
+        "m1_fast_ball": 0,
+        "m1_slow_ball": 51,
+        "m3": 0,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.4
+      },
+      "opp_deaths": {
+        "m1": 542,
+        "m1_shot": 1,
+        "m1_blunder": 541,
+        "m3_goal": 7,
+        "m4": 0,
+        "median_ball_speed_px_s": 0.8
+      },
+      "goals": {
+        "scored": 7,
+        "conceded": 0,
+        "median_entry_speed_px_s": 602.4,
+        "sources": {
+          "winner_grapple_throw": 7
+        }
+      },
+      "wall_s": 191.423,
+      "total_ticks": 162430,
+      "ticks_per_s": 848.5,
+      "per_worker_cpu_pct": 97.4
+    }
+  ]
+}
