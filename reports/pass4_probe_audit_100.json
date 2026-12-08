@@ -1,0 +1,672 @@
+{
+  "games_per_pair": 100,
+  "workers": 4,
+  "throughput": {
+    "wall_s": 971.5,
+    "total_ticks": 3623800,
+    "ticks_per_s": 3730.1,
+    "per_worker_cpu_pct": 97.3
+  },
+  "vs_passive": [
+    {
+      "probe": "RuleBoss(hard)",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.67
+    },
+    {
+      "probe": "TapeBoss",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.25
+    },
+    {
+      "probe": "BaiterBoss",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.25
+    },
+    {
+      "probe": "A1_IdleGoalCamper",
+      "n": 100,
+      "wins": 0,
+      "losses": 0,
+      "no_goal": 100,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 0.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 40.0
+    },
+    {
+      "probe": "A2_BallCuller",
+      "n": 100,
+      "wins": 0,
+      "losses": 0,
+      "no_goal": 100,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 0.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 40.0
+    },
+    {
+      "probe": "A3_WallHugger",
+      "n": 100,
+      "wins": 0,
+      "losses": 0,
+      "no_goal": 100,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 0.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 40.0
+    },
+    {
+      "probe": "A4_HeavyMode",
+      "n": 100,
+      "wins": 100,
+      "losses": 0,
+      "no_goal": 0,
+      "win_rate": 1.0,
+      "wilson_ci_95": [
+        0.963,
+        1.0
+      ],
+      "self_kill_rate": 0.0,
+      "goals_scored": 50,
+      "goals_conceded": 0,
+      "median_survival_s": 14.95
+    },
+    {
+      "probe": "A5_FeintChaser",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.2
+    },
+    {
+      "probe": "A6_AngleShooter",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.67
+    },
+    {
+      "probe": "A7_Spammer",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 8.58
+    },
+    {
+      "probe": "A8_FixedSide",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 5.9
+    },
+    {
+      "probe": "A9_Mirror",
+      "n": 100,
+      "wins": 0,
+      "losses": 0,
+      "no_goal": 100,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 0.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 40.0
+    },
+    {
+      "probe": "A10_GrappleHugger",
+      "n": 100,
+      "wins": 0,
+      "losses": 100,
+      "no_goal": 0,
+      "win_rate": 0.0,
+      "wilson_ci_95": [
+        0.0,
+        0.037
+      ],
+      "self_kill_rate": 1.0,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 5.23
+    }
+  ],
+  "vs_probes": [
+    {
+      "probe": "RuleBoss(hard)",
+      "n": 1200,
+      "wins": 250,
+      "losses": 950,
+      "no_goal": 0,
+      "win_rate": 0.2083,
+      "wilson_ci_95": [
+        0.1863,
+        0.2322
+      ],
+      "self_kill_rate": 0.7917,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.67,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=79%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "TapeBoss",
+      "n": 1200,
+      "wins": 300,
+      "losses": 900,
+      "no_goal": 0,
+      "win_rate": 0.25,
+      "wilson_ci_95": [
+        0.2263,
+        0.2753
+      ],
+      "self_kill_rate": 0.75,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.27,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=75%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "BaiterBoss",
+      "n": 1200,
+      "wins": 300,
+      "losses": 900,
+      "no_goal": 0,
+      "win_rate": 0.25,
+      "wilson_ci_95": [
+        0.2263,
+        0.2753
+      ],
+      "self_kill_rate": 0.75,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.27,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=75%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A1_IdleGoalCamper",
+      "n": 1200,
+      "wins": 800,
+      "losses": 100,
+      "no_goal": 300,
+      "win_rate": 0.6667,
+      "wilson_ci_95": [
+        0.6395,
+        0.6928
+      ],
+      "self_kill_rate": 0.0417,
+      "goals_scored": 0,
+      "goals_conceded": 50,
+      "median_survival_s": 5.57,
+      "valid": false,
+      "invalid_reasons": [
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A2_BallCuller",
+      "n": 1200,
+      "wins": 800,
+      "losses": 100,
+      "no_goal": 300,
+      "win_rate": 0.6667,
+      "wilson_ci_95": [
+        0.6395,
+        0.6928
+      ],
+      "self_kill_rate": 0.0833,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 5.48,
+      "valid": false,
+      "invalid_reasons": [
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A3_WallHugger",
+      "n": 1200,
+      "wins": 800,
+      "losses": 50,
+      "no_goal": 350,
+      "win_rate": 0.6667,
+      "wilson_ci_95": [
+        0.6395,
+        0.6928
+      ],
+      "self_kill_rate": 0.0417,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 5.57,
+      "valid": false,
+      "invalid_reasons": [
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A4_HeavyMode",
+      "n": 1200,
+      "wins": 900,
+      "losses": 250,
+      "no_goal": 50,
+      "win_rate": 0.75,
+      "wilson_ci_95": [
+        0.7247,
+        0.7737
+      ],
+      "self_kill_rate": 0.2083,
+      "goals_scored": 50,
+      "goals_conceded": 0,
+      "median_survival_s": 4.23,
+      "valid": true,
+      "invalid_reasons": []
+    },
+    {
+      "probe": "A5_FeintChaser",
+      "n": 1200,
+      "wins": 300,
+      "losses": 900,
+      "no_goal": 0,
+      "win_rate": 0.25,
+      "wilson_ci_95": [
+        0.2263,
+        0.2753
+      ],
+      "self_kill_rate": 0.8333,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.2,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=83%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A6_AngleShooter",
+      "n": 1200,
+      "wins": 250,
+      "losses": 950,
+      "no_goal": 0,
+      "win_rate": 0.2083,
+      "wilson_ci_95": [
+        0.1863,
+        0.2322
+      ],
+      "self_kill_rate": 0.7917,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 1.67,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=79%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A7_Spammer",
+      "n": 1200,
+      "wins": 750,
+      "losses": 450,
+      "no_goal": 0,
+      "win_rate": 0.625,
+      "wilson_ci_95": [
+        0.5973,
+        0.652
+      ],
+      "self_kill_rate": 0.375,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 3.85,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=38%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A8_FixedSide",
+      "n": 1200,
+      "wins": 650,
+      "losses": 550,
+      "no_goal": 0,
+      "win_rate": 0.5417,
+      "wilson_ci_95": [
+        0.5134,
+        0.5697
+      ],
+      "self_kill_rate": 0.4583,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 5.17,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=46%)",
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A9_Mirror",
+      "n": 1200,
+      "wins": 450,
+      "losses": 450,
+      "no_goal": 300,
+      "win_rate": 0.375,
+      "wilson_ci_95": [
+        0.348,
+        0.4027
+      ],
+      "self_kill_rate": 0.375,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 4.03,
+      "valid": false,
+      "invalid_reasons": [
+        "0_goals_vs_DoNothing"
+      ]
+    },
+    {
+      "probe": "A10_GrappleHugger",
+      "n": 1200,
+      "wins": 500,
+      "losses": 700,
+      "no_goal": 0,
+      "win_rate": 0.4167,
+      "wilson_ci_95": [
+        0.3891,
+        0.4448
+      ],
+      "self_kill_rate": 0.5833,
+      "goals_scored": 0,
+      "goals_conceded": 0,
+      "median_survival_s": 4.9,
+      "valid": false,
+      "invalid_reasons": [
+        "self_kill_rate>50% (vs_passive=100%, vs_probes=58%)",
+        "0_goals_vs_DoNothing"
+      ]
+    }
+  ],
+  "matrix": {
+    "RuleBoss(hard)": {
+      "TapeBoss": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 0.0,
+      "A6_AngleShooter": 0.5,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 1.0,
+      "A10_GrappleHugger": 0.0
+    },
+    "TapeBoss": {
+      "RuleBoss(hard)": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.5,
+      "A5_FeintChaser": 0.5,
+      "A6_AngleShooter": 0.5,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 0.5
+    },
+    "BaiterBoss": {
+      "RuleBoss(hard)": 0.5,
+      "TapeBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.5,
+      "A5_FeintChaser": 0.5,
+      "A6_AngleShooter": 0.5,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 0.5
+    },
+    "A1_IdleGoalCamper": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 1.0,
+      "A8_FixedSide": 1.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 1.0
+    },
+    "A2_BallCuller": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A1_IdleGoalCamper": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 1.0,
+      "A8_FixedSide": 1.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 1.0
+    },
+    "A3_WallHugger": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 1.0,
+      "A8_FixedSide": 1.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 1.0
+    },
+    "A4_HeavyMode": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 1.0,
+      "A2_BallCuller": 1.0,
+      "A3_WallHugger": 0.5,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 1.0,
+      "A9_Mirror": 1.0,
+      "A10_GrappleHugger": 0.5
+    },
+    "A5_FeintChaser": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 0.0
+    },
+    "A6_AngleShooter": {
+      "RuleBoss(hard)": 0.5,
+      "TapeBoss": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 0.0,
+      "A7_Spammer": 0.0,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 1.0,
+      "A10_GrappleHugger": 0.0
+    },
+    "A7_Spammer": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 1.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A8_FixedSide": 0.5,
+      "A9_Mirror": 0.5,
+      "A10_GrappleHugger": 0.5
+    },
+    "A8_FixedSide": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 0.5,
+      "A9_Mirror": 0.0,
+      "A10_GrappleHugger": 1.0
+    },
+    "A9_Mirror": {
+      "RuleBoss(hard)": 0.0,
+      "TapeBoss": 1.0,
+      "BaiterBoss": 1.0,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.0,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 0.0,
+      "A7_Spammer": 0.5,
+      "A8_FixedSide": 1.0,
+      "A10_GrappleHugger": 0.0
+    },
+    "A10_GrappleHugger": {
+      "RuleBoss(hard)": 1.0,
+      "TapeBoss": 0.5,
+      "BaiterBoss": 0.5,
+      "A1_IdleGoalCamper": 0.0,
+      "A2_BallCuller": 0.0,
+      "A3_WallHugger": 0.0,
+      "A4_HeavyMode": 0.5,
+      "A5_FeintChaser": 1.0,
+      "A6_AngleShooter": 1.0,
+      "A7_Spammer": 0.5,
+      "A8_FixedSide": 0.0,
+      "A9_Mirror": 0.0
+    }
+  }
+}
