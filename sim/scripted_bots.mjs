@@ -689,6 +689,7 @@ export class A10GrappleHugger {
 }
 
 export const ADVERSARY_MODES = {
+  DoNothing:         (b) => new A1IdleGoalCamper(b),
   A1_IdleGoalCamper: (b) => new A1IdleGoalCamper(b),
   A2_BallCuller:     (b) => new A2BallCuller(b),
   A3_WallHugger:     (b) => new A3WallHugger(b),
