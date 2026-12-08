@@ -2,10 +2,10 @@
   "games_per_pair": 100,
   "workers": 4,
   "throughput": {
-    "wall_s": 971.5,
+    "wall_s": 910.92,
     "total_ticks": 3623800,
-    "ticks_per_s": 3730.1,
-    "per_worker_cpu_pct": 97.3
+    "ticks_per_s": 3978.2,
+    "per_worker_cpu_pct": 97.4
   },
   "vs_passive": [
     {

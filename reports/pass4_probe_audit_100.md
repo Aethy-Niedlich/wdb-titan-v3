@@ -16,4 +16,4 @@
 | A9_Mirror | 0.0% | 0% | 0 | 40.0s | 37.5% | 38% | 0/0 | 4.0s | INVALID | 0_goals_vs_DoNothing |
 | A10_GrappleHugger | 0.0% | 100% | 0 | 5.2s | 41.7% | 58% | 0/0 | 4.9s | INVALID | self_kill_rate>50% (vs_passive=100%, vs_probes=58%), 0_goals_vs_DoNothing |
 
-- Throughput: `wall=971.50s`, `total_ticks=3,623,800`, `ticks/s=3730.1`, `per_worker_cpu=97.3%`
+- Throughput: `wall=910.92s`, `total_ticks=3,623,800`, `ticks/s=3978.2`, `per_worker_cpu=97.4%`
