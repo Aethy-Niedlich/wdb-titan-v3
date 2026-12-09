@@ -82,7 +82,7 @@ function ballHazard(sx, sy, sxv, syv, bx, by, bxv, byv, pGravPerTick) {
   return [Math.max(-1, Math.min(3, minGap / 100)), netThreat];
 }
 
-function buildCore(state, selfId, oppId, mirror, lastSentBits, isV3) {
+function buildCore(state, selfId, oppId, mirror, lastSentBits, isV3, hyst = null) {
   const b = state.ball;
   const d = state.discs[String(selfId)];
   const o = oppId == null ? null : state.discs[String(oppId)];
@@ -102,6 +102,34 @@ function buildCore(state, selfId, oppId, mirror, lastSentBits, isV3) {
   const orp = oAlive && Array.isArray(o.rope) ? o.rope : null;
   const ftu = state.ftu == null ? 0 : state.ftu;
   const bDist = Math.hypot(bx - sx, by - sy);
+  let ballLeftBit = bx < HALF_W ? 1 : 0;
+  let oppCliffBit = ostam < 500 ? 1 : 0;
+  let selfOnFloorBit = (d == null ? true : d.onFloor) ? 1 : 0;
+  let oppOnFloorBit = (o == null ? true : o.onFloor) ? 1 : 0;
+  if (hyst) {
+    const db = bx - HALF_W;
+    ballLeftBit = db < -2.0 ? 1 : (db > 2.0 ? 0 : hyst.ballLeft);
+    hyst.ballLeft = ballLeftBit;
+
+    oppCliffBit = ostam < 490.0 ? 1 : (ostam > 510.0 ? 0 : hyst.oppCliff);
+    hyst.oppCliff = oppCliffBit;
+
+    const sAv = Math.abs(syv);
+    selfOnFloorBit = hyst.selfOnFloor
+      ? ((sy >= 444.0 && sAv < 28.0) ? 1 : 0)
+      : ((sy >= 448.0 && sAv < 22.0) ? 1 : 0);
+    hyst.selfOnFloor = selfOnFloorBit;
+
+    if (oAlive) {
+      const oAv = Math.abs(oyv);
+      oppOnFloorBit = hyst.oppOnFloor
+        ? ((oy >= 444.0 && oAv < 28.0) ? 1 : 0)
+        : ((oy >= 448.0 && oAv < 22.0) ? 1 : 0);
+    } else {
+      oppOnFloorBit = 1;
+    }
+    hyst.oppOnFloor = oppOnFloorBit;
+  }
   const slot4 = isV3
     ? (((bx - sx) * (sxv - bxv) + (by - sy) * (syv - byv)) / (Math.max(1.0, bDist) * BALL_MAX_V))
     : ((d == null ? 5000 : (d.grappleMs == null ? 5000 : d.grappleMs)) / 5000);
@@ -111,15 +139,15 @@ function buildCore(state, selfId, oppId, mirror, lastSentBits, isV3) {
     (sx - HALF_W) / HALF_W, (sy - HALF_H) / HALF_H, sxv / PLAYER_MAX_V, syv / PLAYER_MAX_V,
     slot4,
     (d == null ? 1000 : (d.stamina == null ? 1000 : d.stamina)) / 1000,
-    (d == null ? true : d.onFloor) ? 1 : 0, d != null && d.heavy ? 1 : 0, d != null && d.holdingBall ? 1 : 0,
+    selfOnFloorBit, d != null && d.heavy ? 1 : 0, d != null && d.holdingBall ? 1 : 0,
     (bx - HALF_W) / HALF_W, (by - HALF_H) / HALF_H, bxv / BALL_MAX_V, byv / BALL_MAX_V,
     (bx - sx) / HALF_W, (by - sy) / HALF_H, (bxv - sxv) / BALL_MAX_V, (byv - syv) / BALL_MAX_V,
     Math.hypot(bx - sx, by - sy) / 400,
     (ox - HALF_W) / HALF_W, (oy - HALF_H) / HALF_H, oxv / PLAYER_MAX_V, oyv / PLAYER_MAX_V,
     o != null && o.holdingBall ? 1 : 0, oAlive ? 1 : 0,
     (RIGHT_WALL_X - bx) / WIDTH, (GOAL_Y - by) / HEIGHT, (bx - LEFT_WALL_X) / WIDTH, slot27,
-    bx < HALF_W ? 1 : 0, Math.min(Math.max(ftu, 0), 90) / 90,
-    ostam / 1000, ostam < 500 ? 1 : 0, o != null && o.heavy ? 1 : 0, (o == null ? true : o.onFloor) ? 1 : 0,
+    ballLeftBit, Math.min(Math.max(ftu, 0), 90) / 90,
+    ostam / 1000, oppCliffBit, o != null && o.heavy ? 1 : 0, oppOnFloorBit,
     haz[0], haz[1],
     sr ? 1 : 0, sr ? (cx(sr[0]) - sx) / 120 : 0, sr ? (sr[1] - sy) / 120 : 0,
     orp ? 1 : 0, orp ? (cx(orp[0]) - ox) / 120 : 0, orp ? (orp[1] - oy) / 120 : 0,
@@ -259,10 +287,11 @@ export class ObsV3Tracker {
     this.sent = new Array(LAST_RAW_MASKS).fill(0);
     this.heavyTrace = 0.0;
     this.grappleTrace = 0.0;
+    this.hyst = { ballLeft: 0, oppCliff: 0, selfOnFloor: 1, oppOnFloor: 1 };
     this.initialized = false;
   }
   observe(state, selfId, oppId, mirror, lastSentBits = 0) {
-    const core = buildCore(state, selfId, oppId, mirror, lastSentBits, true);
+    const core = buildCore(state, selfId, oppId, mirror, lastSentBits, true, this.hyst);
     const rays = this.includeRays ? computeRays16(state, selfId, mirror) : null;
     const raw = (lastSentBits ?? 0) & 63;
 

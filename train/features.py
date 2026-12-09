@@ -115,7 +115,7 @@ def _ball_hazard(sx, sy, sxv, syv, bx, by, bxv, byv, p_grav_per_tick):
     return [max(-1.0, min(3.0, min_gap / 100.0)), net_threat]
 
 
-def _build_core(state, self_id, opp_id, mirror, last_sent_bits, is_v3: bool) -> np.ndarray:
+def _build_core(state, self_id, opp_id, mirror, last_sent_bits, is_v3: bool, hyst: dict | None = None) -> np.ndarray:
     b = state["ball"]
     discs = state.get("discs", {})
     d = discs.get(str(self_id))
@@ -141,12 +141,34 @@ def _build_core(state, self_id, opp_id, mirror, last_sent_bits, is_v3: bool) -> 
     b_dist = math.hypot(bx - sx, by - sy)
     slot4 = (((bx - sx) * (sxv - bxv) + (by - sy) * (syv - byv)) / (max(1.0, b_dist) * BALL_MAX_V)) if is_v3 else ((5000.0 if d is None else _get(d, "grappleMs", 5000.0)) / 5000.0)
     slot27 = (math.hypot(bx - ox, by - oy) / 400.0 if o_alive else 2.0) if is_v3 else (GOAL_Y - by) / HEIGHT
+    ball_left_bit = 1.0 if bx < HALF_W else 0.0
+    opp_cliff_bit = 1.0 if ostam < 500 else 0.0
+    self_onfloor_bit = 1.0 if d_onfloor else 0.0
+    opp_onfloor_bit = 1.0 if o_onfloor else 0.0
+    if hyst is not None:
+        db = bx - HALF_W
+        ball_left_bit = 1.0 if db < -2.0 else (0.0 if db > 2.0 else float(hyst["ballLeft"]))
+        hyst["ballLeft"] = int(ball_left_bit)
+
+        opp_cliff_bit = 1.0 if ostam < 490.0 else (0.0 if ostam > 510.0 else float(hyst["oppCliff"]))
+        hyst["oppCliff"] = int(opp_cliff_bit)
+
+        s_av = abs(syv)
+        self_onfloor_bit = (1.0 if (sy >= 444.0 and s_av < 28.0) else 0.0) if hyst["selfOnFloor"] else (1.0 if (sy >= 448.0 and s_av < 22.0) else 0.0)
+        hyst["selfOnFloor"] = int(self_onfloor_bit)
+
+        if o_alive:
+            o_av = abs(oyv)
+            opp_onfloor_bit = (1.0 if (oy >= 444.0 and o_av < 28.0) else 0.0) if hyst["oppOnFloor"] else (1.0 if (oy >= 448.0 and o_av < 22.0) else 0.0)
+        else:
+            opp_onfloor_bit = 1.0
+        hyst["oppOnFloor"] = int(opp_onfloor_bit)
 
     vals = [
         (sx - HALF_W) / HALF_W, (sy - HALF_H) / HALF_H, sxv / PLAYER_MAX_V, syv / PLAYER_MAX_V,
         slot4,
         (1000.0 if d is None else _get(d, "stamina", 1000.0)) / 1000.0,
-        1.0 if d_onfloor else 0.0, 1.0 if (d is not None and d.get("heavy")) else 0.0,
+        self_onfloor_bit, 1.0 if (d is not None and d.get("heavy")) else 0.0,
         1.0 if (d is not None and d.get("holdingBall")) else 0.0,
         (bx - HALF_W) / HALF_W, (by - HALF_H) / HALF_H, bxv / BALL_MAX_V, byv / BALL_MAX_V,
         (bx - sx) / HALF_W, (by - sy) / HALF_H, (bxv - sxv) / BALL_MAX_V, (byv - syv) / BALL_MAX_V,
@@ -154,9 +176,9 @@ def _build_core(state, self_id, opp_id, mirror, last_sent_bits, is_v3: bool) -> 
         (ox - HALF_W) / HALF_W, (oy - HALF_H) / HALF_H, oxv / PLAYER_MAX_V, oyv / PLAYER_MAX_V,
         1.0 if (o is not None and o.get("holdingBall")) else 0.0, 1.0 if o_alive else 0.0,
         (RIGHT_WALL_X - bx) / WIDTH, (GOAL_Y - by) / HEIGHT, (bx - LEFT_WALL_X) / WIDTH, slot27,
-        1.0 if bx < HALF_W else 0.0, min(max(ftu, 0), 90) / 90.0,
-        ostam / 1000.0, 1.0 if ostam < 500 else 0.0, 1.0 if (o is not None and o.get("heavy")) else 0.0,
-        1.0 if o_onfloor else 0.0, haz[0], haz[1],
+        ball_left_bit, min(max(ftu, 0), 90) / 90.0,
+        ostam / 1000.0, opp_cliff_bit, 1.0 if (o is not None and o.get("heavy")) else 0.0,
+        opp_onfloor_bit, haz[0], haz[1],
         1.0 if sr else 0.0, (cx(sr[0]) - sx) / 120.0 if sr else 0.0, (sr[1] - sy) / 120.0 if sr else 0.0,
         1.0 if orp else 0.0, (cx(orp[0]) - ox) / 120.0 if orp else 0.0, (orp[1] - oy) / 120.0 if orp else 0.0,
         1.0 if (last_sent_bits & GRAPPLE) else 0.0, 1.0 if (last_sent_bits & HEAVY) else 0.0,
@@ -290,10 +312,11 @@ class ObsV3Tracker:
         self.sent = [0] * LAST_RAW_MASKS
         self.heavy_trace = 0.0
         self.grapple_trace = 0.0
+        self.hyst = {"ballLeft": 0, "oppCliff": 0, "selfOnFloor": 1, "oppOnFloor": 1}
         self.initialized = False
 
     def observe(self, state, self_id, opp_id, mirror: bool, last_sent_bits: int = 0) -> np.ndarray:
-        core = _build_core(state, self_id, opp_id, mirror, last_sent_bits, True)
+        core = _build_core(state, self_id, opp_id, mirror, last_sent_bits, True, self.hyst)
         rays = compute_rays_16(state, self_id, mirror)
         raw = int(last_sent_bits or 0) & 63
 

@@ -72,10 +72,11 @@ for (let ep = 0; ep < EPISODES; ep++) {
   for (let t = 0; t < 200; t++) {
     const st = structuredClone(base);
     const sx = 200 + (t % 7) * 5;
-    const sy = 230 + (t % 5) * 6;
+    const sy = (t % 10 < 3) ? (443 + (t % 3) * 3) : (230 + (t % 5) * 6);
     const threat = (t % 5 === 0);
+    const deadbandTest = (t % 16 === 0 && !threat);
     const rayAng = (t % 16) * (2 * Math.PI / 16);
-    const bx = threat ? 45 : (sx + 55 * Math.cos(rayAng));
+    const bx = threat ? 45 : (deadbandTest ? (364 + (t % 3) * 0.5) : (sx + 55 * Math.cos(rayAng)));
     const by = threat ? 410 : (sy + 55 * Math.sin(rayAng));
     const bvx = threat ? -160 : ((t % 11) - 5) * 35;
     st.ball = { x: bx, y: by, xv: bvx, yv: (t % 7 - 3) * 20 };
