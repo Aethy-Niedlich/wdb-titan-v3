@@ -24,7 +24,9 @@ def export_policy_json(model: PPO, path: str, with_meta: bool = False) -> None:
         "w": base64.b64encode(np.ascontiguousarray(l.weight.detach().cpu().numpy(), dtype="<f4").tobytes()).decode("ascii"),
         "b": base64.b64encode(np.ascontiguousarray(l.bias.detach().cpu().numpy(), dtype="<f4").tobytes()).decode("ascii"),
     } for l in layers]
-    out = {"format": "wdb-rl-policy/1", "obsSize": int(layers_json[0]["in"]), "actionTable": ACTION_TABLE, "activation": "tanh", "layers": layers_json}
+    tp_man = Path("train_pool/MANIFEST.json")
+    tp_sha = json.loads(tp_man.read_text(encoding="utf-8"))["poolSha256"] if tp_man.exists() else None
+    out = {"format": "wdb-rl-policy/1", "obsSize": int(layers_json[0]["in"]), "actionTable": ACTION_TABLE, "activation": "tanh", "trainPoolSha256": tp_sha, "layers": layers_json}
     if with_meta:
         out["timesteps"] = int(model.num_timesteps)
         out["exportedAt"] = datetime.now(timezone.utc).isoformat()
@@ -92,9 +94,14 @@ def main():
     ap.add_argument("--out", type=str, default="models/wdb_ppo.zip")
     args = ap.parse_args()
 
-    t_file = Path("data/kickoff_tapes.json")
+    t_file = Path("train_pool/kickoff_tapes.json")
     n_tapes = sum(1 for t in json.loads(t_file.read_text(encoding="utf-8")).get("tapes", []) if t.get("simVerified", True) is not False) if t_file.exists() else 0
 
+    import hashlib as _hl
+    _tp = json.loads(Path("train_pool/MANIFEST.json").read_text(encoding="utf-8"))
+    for _row in _tp["files"]:
+        _b = Path(_row["file"]).read_bytes()
+        assert len(_b) == _row["bytes"] and _hl.sha256(_b).hexdigest() == _row["sha256"], f"train_pool mismatch: {_row}"
     Path("models").mkdir(exist_ok=True)
     sp_pool = Path("models/selfplay_pool")
     sp_pool.mkdir(parents=True, exist_ok=True)
@@ -222,7 +229,7 @@ def main():
         state_path.write_text(json.dumps({
             "tier": tier, "pool_idx": pool_idx, "anchor_idx": anchor_idx,
             "pfsp_ema": pfsp_ema, "tape_ema": {str(k): round(v, 4) for k, v in tape_ema.items()},
-            "timesteps": int(model.num_timesteps),
+            "trainPoolSha256": _tp["poolSha256"], "timesteps": int(model.num_timesteps),
         }), encoding="utf-8")
         sync_kaggle_out(args.out)
 

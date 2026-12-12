@@ -1,36 +1,38 @@
-"""Honest WDB scoreboard & Pass 4 diagnostic rig (two-sided cause split, medians, probe audit)."""
+"""Honest WDB scoreboard & Pass 5 diagnostic rig (per-side split, blocking symmetry gate, role-aware probe/net audits)."""
 from __future__ import annotations
-import argparse, json, math, os, resource, statistics, subprocess, time
+import argparse, json, math, os, resource, statistics, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKER = ROOT / "rig" / "eval_worker.mjs"
-PROBES_13 = [
-    ("RuleBoss(hard)", {"kind": "scripted", "mode": "rule_hard"}),
-    ("TapeBoss", {"kind": "scripted", "mode": "tape_boss"}),
-    ("BaiterBoss", {"kind": "scripted", "mode": "baiter_boss"}),
-    ("A1_IdleGoalCamper", {"kind": "scripted", "mode": "A1_IdleGoalCamper"}),
-    ("A2_BallCuller", {"kind": "scripted", "mode": "A2_BallCuller"}),
-    ("A3_WallHugger", {"kind": "scripted", "mode": "A3_WallHugger"}),
-    ("A4_HeavyMode", {"kind": "scripted", "mode": "A4_HeavyMode"}),
-    ("A5_FeintChaser", {"kind": "scripted", "mode": "A5_FeintChaser"}),
-    ("A6_AngleShooter", {"kind": "scripted", "mode": "A6_AngleShooter"}),
-    ("A7_Spammer", {"kind": "scripted", "mode": "A7_Spammer"}),
-    ("A8_FixedSide", {"kind": "scripted", "mode": "A8_FixedSide"}),
-    ("A9_Mirror", {"kind": "scripted", "mode": "A9_Mirror"}),
-    ("A10_GrappleHugger", {"kind": "scripted", "mode": "A10_GrappleHugger"}),
+
+ALL_PROBES = [
+    ("RuleBoss(hard)",    {"kind": "scripted", "mode": "rule_hard"},         "shooter"),
+    ("TapeBoss",          {"kind": "scripted", "mode": "tape_boss"},         "shooter"),
+    ("BaiterBoss",        {"kind": "scripted", "mode": "baiter_boss"},       "shooter"),
+    ("A1_IdleGoalCamper", {"kind": "scripted", "mode": "A1_IdleGoalCamper"}, "defender"),
+    ("A2_BallCuller",     {"kind": "scripted", "mode": "A2_BallCuller"},     "defender"),
+    ("A3_WallHugger",     {"kind": "scripted", "mode": "A3_WallHugger"},     "defender"),
+    ("A4_HeavyMode",      {"kind": "scripted", "mode": "A4_HeavyMode"},      "shooter"),
+    ("A5_FeintChaser",    {"kind": "scripted", "mode": "A5_FeintChaser"},    "feint"),
+    ("A6_AngleShooter",   {"kind": "scripted", "mode": "A6_AngleShooter"},   "shooter"),
+    ("A7_Spammer",        {"kind": "scripted", "mode": "A7_Spammer"},        "chaos"),
+    ("A8_FixedSide",      {"kind": "scripted", "mode": "A8_FixedSide"},      "shooter"),
+    ("A9_Mirror",         {"kind": "scripted", "mode": "A9_Mirror"},         "shooter"),
+    ("A10_GrappleHugger", {"kind": "scripted", "mode": "A10_GrappleHugger"}, "defender"),
+    ("Keeper",            {"kind": "scripted", "mode": "Keeper"},            "defender"),
+    ("Shooter",           {"kind": "scripted", "mode": "Shooter"},           "shooter"),
 ]
-PROBE_MAP = {k: v for k, v in PROBES_13}
+PROBE_MAP = {k: v for k, v, _ in ALL_PROBES}
 PROBE_MAP["DoNothing"] = {"kind": "scripted", "mode": "DoNothing"}
+PROBE_ROLE = {k: role for k, _, role in ALL_PROBES}
+PROBE_ROLE["DoNothing"] = "control"
 
 
 def wilson_ci(wins: int, n: int, z: float = 1.959963984540054) -> tuple[float, float, float]:
-    if n <= 0:
-        return 0.0, 0.0, 1.0
-    p = wins / n
-    denom = 1.0 + (z * z) / n
-    center = (p + (z * z) / (2.0 * n)) / denom
+    if n <= 0: return 0.0, 0.0, 1.0
+    p = wins / n; denom = 1.0 + (z * z) / n; center = (p + (z * z) / (2.0 * n)) / denom
     half = (z / denom) * math.sqrt((p * (1.0 - p)) / n + (z * z) / (4.0 * n * n))
     return p, max(0.0, center - half), min(1.0, center + half)
 
@@ -39,57 +41,48 @@ def _median(arr: list[float]) -> float | None:
     return round(float(statistics.median(arr)), 2) if arr else None
 
 
+def _empty_bucket() -> dict:
+    int_keys = ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder")
+    d = {k: 0 for k in int_keys}
+    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks"): d[lk] = []
+    d["goal_sources"] = {}
+    return d
+
+
+def _merge_bucket(dst: dict, src: dict) -> None:
+    for k in ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder"): dst[k] += src[k]
+    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks"): dst[lk].extend(src[lk])
+    for gk, gv in src["goal_sources"].items(): dst["goal_sources"][gk] = dst["goal_sources"].get(gk, 0) + int(gv)
+
+
+def _summarize_bucket(b: dict) -> dict:
+    n = b["n"]; p, lo, hi = wilson_ci(b["wins"], n)
+    return {
+        "games": n, "wins": b["wins"], "losses": b["losses"], "no_goal": b["no_goal"],
+        "win_rate": round(p, 6), "wilson_ci_95": [round(lo, 6), round(hi, 6)],
+        "median_self_survival_s": round((_median(b["self_survival_ticks"]) or 0.0) / 30.0, 3),
+        "median_decision_s": round(((_median(b["decision_ticks"]) or 0.0) / 30.0) if b["decision_ticks"] else 0.0, 3),
+        "our_deaths": {"m1": b["self_m1"], "m1_fast_ball": b["self_m1_fast_ball"], "m1_slow_ball": b["self_m1_slow_ball"], "m3": b["self_m3"], "m4": b["self_m4"], "median_ball_speed_px_s": _median(b["self_m1_speeds"])},
+        "opp_deaths": {"m1": b["opp_m1"], "m1_shot": b["opp_m1_shot"], "m1_blunder": b["opp_m1_blunder"], "m3_goal": b["opp_m3"], "m4": b["opp_m4"], "median_ball_speed_px_s": _median(b["opp_m1_speeds"])},
+        "goals": {"scored": b["goals_scored"], "conceded": b["goals_conceded"], "median_entry_speed_px_s": _median(b["goal_speeds"]), "sources": b["goal_sources"]},
+    }
+
+
 def run_matchup(candidate: str | None, cand_spec: dict | None, opp_spec: dict, games: int, workers: int, lag: int, temp: float) -> dict:
-    per = [games // workers + (1 if i < (games % workers) else 0) for i in range(workers)]
-    per = [g for g in per if g > 0]
+    per = [g for g in [games // workers + (1 if i < (games % workers) else 0) for i in range(workers)] if g > 0]
     n_w = len(per)
-
     def _run_one(idx: int):
-        g = per[idx]
-        payload = json.dumps({
-            "candidate": candidate,
-            "candidateSpec": cand_spec,
-            "opponent": opp_spec,
-            "games": g,
-            "seedBase": 10000 + sum(per[:idx]),
-            "seedOffset": sum(per[:idx]),
-            "lag": lag,
-            "temp": temp,
-            "bookPath": str(ROOT / "data" / "kickoff_tapes.json"),
-        })
-        p = subprocess.run(["node", str(WORKER)], input=payload, cwd=ROOT, capture_output=True, text=True, check=True)
-        return json.loads(p.stdout)
-
-    ru0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-    t0 = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=n_w) as ex:
-        parts = list(ex.map(_run_one, range(n_w)))
-    wall_s = time.perf_counter() - t0
-    ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        payload = json.dumps({"candidate": candidate, "candidateSpec": cand_spec, "opponent": opp_spec, "games": per[idx], "seedBase": 10000 + sum(per[:idx]), "seedOffset": sum(per[:idx]), "lag": lag, "temp": temp, "bookPath": str(ROOT / "train_pool" / "kickoff_tapes.json")})
+        return json.loads(subprocess.run(["node", str(WORKER)], input=payload, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    ru0 = resource.getrusage(resource.RUSAGE_CHILDREN); t0 = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=n_w) as ex: parts = list(ex.map(_run_one, range(n_w)))
+    wall_s = time.perf_counter() - t0; ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     child_cpu_s = max(0.0, (ru1.ru_utime - ru0.ru_utime) + (ru1.ru_stime - ru0.ru_stime))
-
-    int_keys = (
-        "n", "wins", "losses", "no_goal",
-        "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills",
-        "tt1g_sum", "tt1g_n",
-        "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball",
-        "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder",
-    )
-    list_keys = ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks")
-    agg = {k: 0 for k in int_keys}
-    for lk in list_keys:
-        agg[lk] = []
-    agg.update({"rew_sums": {}, "goal_sources": {}, "wall_s": wall_s, "child_cpu_s": child_cpu_s, "n_workers_used": n_w})
-
+    agg = _empty_bucket(); agg["rew_sums"] = {}; agg["by_side"] = {"blue": _empty_bucket(), "red": _empty_bucket()}
+    agg["wall_s"] = wall_s; agg["child_cpu_s"] = child_cpu_s; agg["n_workers_used"] = n_w
     for pr in parts:
-        for k in int_keys:
-            agg[k] += pr[k]
-        for lk in list_keys:
-            agg[lk].extend(pr[lk])
-        for rk, rv in pr["rew_sums"].items():
-            agg["rew_sums"][rk] = agg["rew_sums"].get(rk, 0.0) + float(rv)
-        for gk, gv in pr["goal_sources"].items():
-            agg["goal_sources"][gk] = agg["goal_sources"].get(gk, 0) + int(gv)
+        _merge_bucket(agg, pr); _merge_bucket(agg["by_side"]["blue"], pr["by_side"]["blue"]); _merge_bucket(agg["by_side"]["red"], pr["by_side"]["red"])
+        for rk, rv in pr["rew_sums"].items(): agg["rew_sums"][rk] = agg["rew_sums"].get(rk, 0.0) + float(rv)
     agg["total_ticks"] = agg["tt1g_sum"] + agg["no_goal"] * 1200
     agg["ticks_per_s"] = agg["total_ticks"] / max(1e-9, wall_s)
     agg["per_worker_cpu_pct"] = 100.0 * child_cpu_s / max(1e-9, wall_s * n_w)
@@ -97,90 +90,67 @@ def run_matchup(candidate: str | None, cand_spec: dict | None, opp_spec: dict, g
 
 
 def run_probe_audit(games: int, workers: int, out_json: str, out_md: str):
-    print(f"\n=== PROBE AUDIT (13 probes vs DoNothing + 13x12 probe-vs-probe, n={games}/pair, workers={workers}) ===")
+    print(f"\n=== ROLE-AWARE PROBE AUDIT (n={games}/pair, workers={workers}) ===", flush=True)
     tot_wall, tot_ticks, tot_cpu = 0.0, 0, 0.0
-    vs_passive_rows = []
-    vs_all_rows = []
-    matrix = {}
-
-    for pname, pspec in PROBES_13:
-        rp = run_matchup(None, pspec, PROBE_MAP["DoNothing"], games, workers, 0, 0.0)
+    dn_spec = PROBE_MAP["DoNothing"]
+    sh_dn = run_matchup(None, PROBE_MAP["Shooter"], dn_spec, games, workers, 0, 0.0)
+    tot_wall += sh_dn["wall_s"]; tot_ticks += sh_dn["total_ticks"]; tot_cpu += sh_dn["child_cpu_s"]
+    shooter_dn_goals = max(1, sh_dn["goals_scored"])
+    print(f"Baseline Shooter vs DoNothing: {sh_dn['goals_scored']}/{games} goals, self_kill={100*(sh_dn['self_m1']+sh_dn['self_m4'])/games:.1f}%", flush=True)
+    rows = []
+    md = [f"# Role-Aware Probe Validity Audit (n={games}/pair, workers={workers})", "", "| Probe | Role | vs DN WR | SK% (DN) | Goals (DN) | Block Eff | vs Probes WR | SK% (Prb) | MedSurv (DN/Prb) | Valid? | Reason |", "|---|---|---:|---:|---:|---:|---:|---:|---|---|---|"]
+    print(f"{'Probe':19s} | {'Role':8s} | {'vsDN WR':>7s} | {'SK%':>4s} | {'Goals':>5s} | {'BlockEff':>8s} | {'vsPrb WR':>8s} | {'SK%':>4s} | {'MedSurv':>11s} | {'Valid?':7s} | Reason", flush=True)
+    print("-" * 130, flush=True)
+    for pname, pspec, role in ALL_PROBES:
+        rp = run_matchup(None, pspec, dn_spec, games, workers, 0, 0.0)
         tot_wall += rp["wall_s"]; tot_ticks += rp["total_ticks"]; tot_cpu += rp["child_cpu_s"]
-        p_wr, p_lo, p_hi = wilson_ci(rp["wins"], rp["n"])
-        sk_rate = (rp["self_m1"] + rp["self_m4"]) / max(1, rp["n"])
-        med_surv = (_median(rp["self_survival_ticks"]) or 0.0) / 30.0
-
-        # Probe vs all 12 other probes
-        agg_n = agg_w = agg_l = agg_ng = agg_gs = agg_gc = agg_sm1 = agg_sm4 = 0
-        surv_all = []
-        matrix[pname] = {}
-        for oname, ospec in PROBES_13:
-            if oname == pname:
-                continue
+        dn_wr = rp["wins"] / max(1, rp["n"]); dn_sk = (rp["self_m1"] + rp["self_m4"]) / max(1, rp["n"]); dn_surv = (_median(rp["self_survival_ticks"]) or 0.0) / 30.0
+        sh_vs_p = run_matchup(None, PROBE_MAP["Shooter"], pspec, games, workers, 0, 0.0)
+        tot_wall += sh_vs_p["wall_s"]; tot_ticks += sh_vs_p["total_ticks"]; tot_cpu += sh_vs_p["child_cpu_s"]
+        block_eff = 1.0 - (sh_vs_p["goals_scored"] / shooter_dn_goals)
+        agg = _empty_bucket()
+        for oname, ospec, _ in ALL_PROBES:
+            if oname == pname: continue
             r = run_matchup(None, pspec, ospec, games, workers, 0, 0.0)
-            tot_wall += r["wall_s"]; tot_ticks += r["total_ticks"]; tot_cpu += r["child_cpu_s"]
-            agg_n += r["n"]; agg_w += r["wins"]; agg_l += r["losses"]; agg_ng += r["no_goal"]
-            agg_gs += r["goals_scored"]; agg_gc += r["goals_conceded"]
-            agg_sm1 += r["self_m1"]; agg_sm4 += r["self_m4"]
-            surv_all.extend(r["self_survival_ticks"])
-            matrix[pname][oname] = round(r["wins"] / max(1, r["n"]), 4)
-
-        all_wr, all_lo, all_hi = wilson_ci(agg_w, agg_n)
-        all_sk_rate = (agg_sm1 + agg_sm4) / max(1, agg_n)
-        med_surv_all = (_median(surv_all) or 0.0) / 30.0
-
+            tot_wall += r["wall_s"]; tot_ticks += r["total_ticks"]; tot_cpu += r["child_cpu_s"]; _merge_bucket(agg, r)
+        pr_wr = agg["wins"] / max(1, agg["n"]); pr_sk = (agg["self_m1"] + agg["self_m4"]) / max(1, agg["n"]); pr_surv = (_median(agg["self_survival_ticks"]) or 0.0) / 30.0
         reasons = []
-        if sk_rate > 0.50 or all_sk_rate > 0.50:
-            reasons.append(f"self_kill_rate>50% (vs_passive={100*sk_rate:.0f}%, vs_probes={100*all_sk_rate:.0f}%)")
-        if rp["goals_scored"] == 0:
-            reasons.append("0_goals_vs_DoNothing")
-        valid = len(reasons) == 0
+        if dn_sk > 0.50 or pr_sk > 0.50: reasons.append(f"SK>50% (dn={100*dn_sk:.0f}%, pr={100*pr_sk:.0f}%)")
+        if role == "shooter" and rp["goals_scored"] == 0: reasons.append("0_goals_vs_DoNothing")
+        if role == "defender" and pname != "A1_IdleGoalCamper" and block_eff < 0.50: reasons.append(f"block_eff<50% ({100*block_eff:.0f}%)")
+        valid = len(reasons) == 0; status = "VALID" if valid else "INVALID"; rsn = ", ".join(reasons) if reasons else "-"
+        print(f"{pname:19s} | {role:8s} | {100*dn_wr:6.1f}% | {100*dn_sk:3.0f}% | {rp['goals_scored']:5d} | {100*block_eff:7.1f}% | {100*pr_wr:7.1f}% | {100*pr_sk:3.0f}% | {dn_surv:4.1f}s/{pr_surv:4.1f}s | {status:7s} | {rsn}", flush=True)
+        md.append(f"| {pname} | {role} | {100*dn_wr:.1f}% | {100*dn_sk:.0f}% | {rp['goals_scored']} | {100*block_eff:.1f}% | {100*pr_wr:.1f}% | {100*pr_sk:.0f}% | {dn_surv:.1f}s / {pr_surv:.1f}s | {status} | {rsn} |")
+        rows.append({"probe": pname, "role": role, "valid": valid, "invalid_reasons": reasons, "vs_donothing": {"wr": round(dn_wr, 4), "self_kill_rate": round(dn_sk, 4), "goals": rp["goals_scored"], "med_surv_s": round(dn_surv, 2)}, "blocking_efficacy_vs_shooter": round(block_eff, 4), "vs_probes": {"wr": round(pr_wr, 4), "self_kill_rate": round(pr_sk, 4), "goals_for": agg["goals_scored"], "goals_against": agg["goals_conceded"], "med_surv_s": round(pr_surv, 2)}})
+    ticks_s = tot_ticks / max(1e-9, tot_wall); cpu_pct = 100.0 * tot_cpu / max(1e-9, tot_wall * workers)
+    print(f"\nAUDIT THROUGHPUT: wall={tot_wall:.2f}s | total_ticks={tot_ticks:,} | ticks/s={ticks_s:.1f} | per_worker_cpu={cpu_pct:.1f}%", flush=True)
+    if out_json: p = Path(out_json); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"games_per_pair": games, "shooter_vs_dn_goals": sh_dn["goals_scored"], "probes": rows, "throughput": {"wall_s": round(tot_wall, 2), "total_ticks": tot_ticks, "ticks_per_s": round(ticks_s, 1), "per_worker_cpu_pct": round(cpu_pct, 1)}}, indent=2) + "\n", encoding="utf-8")
+    if out_md: p = Path(out_md); p.parent.mkdir(parents=True, exist_ok=True); md.append(f"\n- Baseline `Shooter` vs `DoNothing`: **{sh_dn['goals_scored']}/{games}** goals\n- Throughput: `wall={tot_wall:.2f}s`, `total_ticks={tot_ticks:,}`, `ticks/s={ticks_s:.1f}`, `per_worker_cpu={cpu_pct:.1f}%`"); p.write_text("\n".join(md) + "\n", encoding="utf-8")
 
-        vs_passive_rows.append({
-            "probe": pname, "n": rp["n"], "wins": rp["wins"], "losses": rp["losses"], "no_goal": rp["no_goal"],
-            "win_rate": round(p_wr, 4), "wilson_ci_95": [round(p_lo, 4), round(p_hi, 4)],
-            "self_kill_rate": round(sk_rate, 4), "goals_scored": rp["goals_scored"], "goals_conceded": rp["goals_conceded"],
-            "median_survival_s": round(med_surv, 2),
-        })
-        vs_all_rows.append({
-            "probe": pname, "n": agg_n, "wins": agg_w, "losses": agg_l, "no_goal": agg_ng,
-            "win_rate": round(all_wr, 4), "wilson_ci_95": [round(all_lo, 4), round(all_hi, 4)],
-            "self_kill_rate": round(all_sk_rate, 4), "goals_scored": agg_gs, "goals_conceded": agg_gc,
-            "median_survival_s": round(med_surv_all, 2),
-            "valid": valid, "invalid_reasons": reasons,
-        })
 
-    md = [
-        f"# Probe Validity Audit (n={games}/pair, workers={workers})",
-        "",
-        "| Probe | vs DoNothing WR | vs DoNothing SelfKill% | vs DoNothing Goals | vs DoNothing MedSurv | vs Probes WR | vs Probes SelfKill% | vs Probes Goals (GF/GA) | MedSurv | Valid? | Reason |",
-        "|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|",
-    ]
-    print(f"\n{'Probe':20s} | {'vsDoNothing WR':>14s} | {'SK%':>5s} | {'Goals':>5s} | {'vsProbes WR':>11s} | {'SK%':>5s} | {'GF/GA':>9s} | {'MedSurv':>7s} | {'Valid?':6s} | Reason")
-    print("-" * 125)
-    for vp, va in zip(vs_passive_rows, vs_all_rows):
-        status = "VALID" if va["valid"] else "INVALID"
-        rsn = ", ".join(va["invalid_reasons"]) if va["invalid_reasons"] else "-"
-        print(f"{vp['probe']:20s} | {100*vp['win_rate']:13.1f}% | {100*vp['self_kill_rate']:4.0f}% | {vp['goals_scored']:5d} | {100*va['win_rate']:10.1f}% | {100*va['self_kill_rate']:4.0f}% | {va['goals_scored']:4d}/{va['goals_conceded']:<4d} | {va['median_survival_s']:6.1f}s | {status:6s} | {rsn}")
-        md.append(
-            f"| {vp['probe']} | {100*vp['win_rate']:.1f}% | {100*vp['self_kill_rate']:.0f}% | {vp['goals_scored']} | {vp['median_survival_s']:.1f}s | "
-            f"{100*va['win_rate']:.1f}% | {100*va['self_kill_rate']:.0f}% | {va['goals_scored']}/{va['goals_conceded']} | {va['median_survival_s']:.1f}s | {status} | {rsn} |"
-        )
-    ticks_s = tot_ticks / max(1e-9, tot_wall)
-    cpu_pct = 100.0 * tot_cpu / max(1e-9, tot_wall * workers)
-    print(f"\nAUDIT THROUGHPUT: wall={tot_wall:.2f}s | total_ticks={tot_ticks:,} | ticks/s={ticks_s:.1f} | per_worker_cpu={cpu_pct:.1f}%")
-    md.append(f"\n- Throughput: `wall={tot_wall:.2f}s`, `total_ticks={tot_ticks:,}`, `ticks/s={ticks_s:.1f}`, `per_worker_cpu={cpu_pct:.1f}%`")
-
-    if out_json:
-        p = Path(out_json); p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({
-            "games_per_pair": games, "workers": workers,
-            "throughput": {"wall_s": round(tot_wall, 2), "total_ticks": tot_ticks, "ticks_per_s": round(ticks_s, 1), "per_worker_cpu_pct": round(cpu_pct, 1)},
-            "vs_passive": vs_passive_rows, "vs_probes": vs_all_rows, "matrix": matrix,
-        }, indent=2) + "\n", encoding="utf-8")
-    if out_md:
-        p = Path(out_md); p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("\n".join(md) + "\n", encoding="utf-8")
+def run_net_audit(eval_dir: Path, games: int, workers: int, out_json: str, out_md: str):
+    print(f"\n=== TRAINING / EVAL NET AUDIT (role-aware bar vs DoNothing, Keeper, Shooter, n={games}/pair) ===", flush=True)
+    sh_dn = run_matchup(None, PROBE_MAP["Shooter"], PROBE_MAP["DoNothing"], games, workers, 0, 0.0)
+    sh_dn_goals = max(1, sh_dn["goals_scored"])
+    rows = []
+    md = [f"# Training / Eval Net Role Audit (n={games}/pair, workers={workers})", "", "| Net | Obs/Act | vs DoNothing WR | SK% | Goals Scored | vs Keeper WR | vs Shooter WR | Block Eff | MedSurv (DN/Kp/Sh) | Role Verdict |", "|---|---|---:|---:|---:|---:|---:|---:|---|---|"]
+    print(f"{'Net':22s} | {'Obs/Act':7s} | {'vsDN WR':>7s} | {'SK%':>4s} | {'Goals':>5s} | {'vsKeeper':>8s} | {'vsShooter':>9s} | {'BlockEff':>8s} | {'MedSurv(DN/Kp/Sh)':>17s} | Verdict", flush=True)
+    print("-" * 125, flush=True)
+    for fp in sorted(eval_dir.glob("*.json")):
+        if fp.name == "MANIFEST.json": continue
+        doc = json.loads(fp.read_text(encoding="utf-8"))
+        r_dn = run_matchup(str(fp.resolve()), None, PROBE_MAP["DoNothing"], games, workers, 0, 0.05)
+        r_kp = run_matchup(str(fp.resolve()), None, PROBE_MAP["Keeper"], games, workers, 0, 0.05)
+        r_sh = run_matchup(str(fp.resolve()), None, PROBE_MAP["Shooter"], games, workers, 0, 0.05)
+        sk_dn = (r_dn["self_m1"] + r_dn["self_m4"]) / max(1, r_dn["n"]); block_eff = 1.0 - (r_sh["goals_conceded"] / sh_dn_goals)
+        verdict = f"score={r_dn['goals_scored'] > 0}, surv={sk_dn <= 0.50}, block={block_eff >= 0.50}"
+        s_dn, s_kp, s_sh = (_median(r_dn["self_survival_ticks"]) or 0) / 30.0, (_median(r_kp["self_survival_ticks"]) or 0) / 30.0, (_median(r_sh["self_survival_ticks"]) or 0) / 30.0
+        tag = f"{doc['obsSize']}d/{len(doc['actionTable'])}a"
+        print(f"{fp.stem:22s} | {tag:7s} | {100*r_dn['wins']/r_dn['n']:6.1f}% | {100*sk_dn:3.0f}% | {r_dn['goals_scored']:5d} | {100*r_kp['wins']/r_kp['n']:7.1f}% | {100*r_sh['wins']/r_sh['n']:8.1f}% | {100*block_eff:7.1f}% | {s_dn:4.1f}/{s_kp:4.1f}/{s_sh:4.1f}s | {verdict}", flush=True)
+        md.append(f"| {fp.stem} | {tag} | {100*r_dn['wins']/r_dn['n']:.1f}% | {100*sk_dn:.0f}% | {r_dn['goals_scored']} | {100*r_kp['wins']/r_kp['n']:.1f}% | {100*r_sh['wins']/r_sh['n']:.1f}% | {100*block_eff:.1f}% | {s_dn:.1f}s/{s_kp:.1f}s/{s_sh:.1f}s | {verdict} |")
+        rows.append({"net": fp.stem, "obsSize": doc["obsSize"], "nActions": len(doc["actionTable"]), "vs_donothing": _summarize_bucket(r_dn), "vs_keeper": _summarize_bucket(r_kp), "vs_shooter": _summarize_bucket(r_sh), "blocking_efficacy_vs_shooter": round(block_eff, 4)})
+    if out_json: p = Path(out_json); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"games_per_pair": games, "shooter_vs_dn_goals": sh_dn["goals_scored"], "nets": rows}, indent=2) + "\n", encoding="utf-8")
+    if out_md: p = Path(out_md); p.parent.mkdir(parents=True, exist_ok=True); p.write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
 def main():
@@ -196,138 +166,79 @@ def main():
     ap.add_argument("--include-donothing", action="store_true")
     ap.add_argument("--no-battery", action="store_true")
     ap.add_argument("--audit-probes", action="store_true")
+    ap.add_argument("--audit-nets", action="store_true")
+    ap.add_argument("--symmetry-gate", action="store_true")
     ap.add_argument("--out-json", type=str, default="")
     ap.add_argument("--out-md", type=str, default="")
     args = ap.parse_args()
 
-    if args.audit_probes:
-        run_probe_audit(args.games, args.workers, args.out_json, args.out_md)
-        return
+    if args.audit_probes: run_probe_audit(args.games, args.workers, args.out_json, args.out_md); return
+    if args.audit_nets: run_net_audit(Path(args.eval_pool), args.games, args.workers, args.out_json, args.out_md); return
 
-    cand_spec = None
-    cand_path = None
+    cand_spec = cand_path = None
     if args.candidate_probe:
         assert args.candidate_probe in PROBE_MAP, f"Unknown probe {args.candidate_probe}"
-        cand_spec = PROBE_MAP[args.candidate_probe]
-        cand_name = args.candidate_probe
-        cand_obs, cand_nact = 0, 0
+        cand_spec = PROBE_MAP[args.candidate_probe]; cand_name, cand_obs, cand_nact = args.candidate_probe, 0, 0
     else:
         cand_path = Path(args.candidate).resolve()
-        if not cand_path.exists():
-            raise FileNotFoundError(f"BLOCKED: Candidate policy missing: {cand_path}")
+        if not cand_path.exists(): raise FileNotFoundError(f"BLOCKED: Candidate policy missing: {cand_path}")
         cand_doc = json.loads(cand_path.read_text(encoding="utf-8"))
-        cand_obs = int(cand_doc["obsSize"])
-        cand_nact = len(cand_doc["actionTable"])
-        cand_name = cand_path.name
+        cand_obs = int(cand_doc["obsSize"]); cand_nact = len(cand_doc["actionTable"]); cand_name = cand_path.name
 
     opponents: list[tuple[str, dict]] = []
-    if args.include_donothing:
-        opponents.append(("DoNothing", PROBE_MAP["DoNothing"]))
-    opponents.extend(PROBES_13[:3])
-    if not args.no_battery:
-        opponents.extend(PROBES_13[3:])
+    if args.include_donothing: opponents.append(("DoNothing", PROBE_MAP["DoNothing"]))
+    opponents.extend([(n, s) for n, s, _ in ALL_PROBES[:3]])
+    if not args.no_battery: opponents.extend([(n, s) for n, s, _ in ALL_PROBES[3:]])
 
     pool_dir = Path(args.eval_pool)
     if pool_dir.exists() and not args.candidate_probe:
         for fp in sorted(pool_dir.glob("*.json")):
-            if fp.name == "MANIFEST.json":
-                continue
+            if fp.name == "MANIFEST.json": continue
             doc = json.loads(fp.read_text(encoding="utf-8"))
-            same_feat = (int(doc["obsSize"]) == cand_obs and len(doc["actionTable"]) == cand_nact)
-            if same_feat or args.include_legacy:
-                tag = f"{fp.stem} ({doc['obsSize']}d/{len(doc['actionTable'])}a)"
-                opponents.append((tag, {"kind": "policy", "path": str(fp.resolve())}))
+            if (int(doc["obsSize"]) == cand_obs and len(doc["actionTable"]) == cand_nact) or args.include_legacy:
+                opponents.append((f"{fp.stem} ({doc['obsSize']}d/{len(doc['actionTable'])}a)", {"kind": "policy", "path": str(fp.resolve())}))
 
-    print(f"\n=== HONEST SCOREBOARD | candidate={cand_name} ({cand_obs}d/{cand_nact}a) | games/pair={args.games} | lag={args.lag} ===")
-    print(f"{'Opponent':24s} | {'n':>4s} | {'WR [Wilson 95% CI]':23s} | {'NG%':>5s} | {'MedSurv':>7s} | {'MedDec':>6s} | {'OurDeaths m1(F/S)/m3/m4':23s} | {'OppDeaths m1(Shot/Blnd)/m3/m4':29s}")
-    print("-" * 144)
+    print(f"\n=== PER-SIDE SCOREBOARD | candidate={cand_name} ({cand_obs}d/{cand_nact}a) | games/pair={args.games} | lag={args.lag} ===", flush=True)
+    print(f"{'Opponent':22s} | {'n':>4s} | {'Blue WR':>7s} | {'Red WR':>7s} | {'WR Gap':>7s} | {'Surv(B/R)':>11s} | {'CauseGap':>8s} | {'Goals(B/R)':>10s} | {'OppSK(B/R)':>10s} | {'OwnSK(B/R)':>10s} | {'Sym':4s}", flush=True)
+    print("-" * 128, flush=True)
 
-    all_rew, tot_n, tot_ticks, tot_wall, tot_cpu = {}, 0, 0, 0.0, 0.0
-    worst = probe_worst = None
-    rows_json = []
-    md_lines = [
-        f"# Diagnostic Scoreboard (`{cand_name}`, {cand_obs}d/{cand_nact}a, n={args.games}/pair, lag={args.lag})",
-        "",
-        "| Opponent | n | Wins | Losses | NoGoal | WR [Wilson 95% CI] | MedSurv (s) | MedDec (s) | Our m1 (Fast/Slow) / m3 / m4 | Opp m1 (Shot/Blunder) / m3(Goal) / m4 | Med Goal Spd (px/s) | Med Opp m1 Ball Spd (px/s) | Ticks/s | Worker CPU% |",
-        "|---|---:|---:|---:|---:|---|---:|---:|---|---|---:|---:|---:|---:|",
-    ]
-    probe_names = {n for n, _ in PROBES_13[3:]} | {"DoNothing"}
+    all_rew, tot_n, tot_ticks, tot_wall, tot_cpu, worst, sym_failures, rows_json = {}, 0, 0, 0.0, 0.0, None, [], []
+    md_lines = [f"# Per-Side Scoreboard (`{cand_name}`, {cand_obs}d/{cand_nact}a, n={args.games}/pair, lag={args.lag})", "", "| Opponent | Role | n | Overall WR [95% CI] | Blue WR | Red WR | |WR Gap| | Blue/Red MedSurv | Blue/Red MedDec | Blue m1(F/S) | Red m1(F/S) | Blue Opp m1(Sh/Bl) | Red Opp m1(Sh/Bl) | Goals B/R | Conceded B/R | CauseGap | SymGate |", "|---|---|---:|---|---:|---:|---:|---|---|---|---|---|---|---|---:|---:|---|"]
 
     for label, spec in opponents:
         r = run_matchup(str(cand_path) if cand_path else None, cand_spec, spec, args.games, args.workers, args.lag, args.temp)
-        n = r["n"]
-        p, lo, hi = wilson_ci(r["wins"], n)
-        ng_pct = 100.0 * r["no_goal"] / max(1, n)
-        med_surv_s = (_median(r["self_survival_ticks"]) or 0.0) / 30.0
-        med_dec_s = ((_median(r["decision_ticks"]) or 0.0) / 30.0) if r["decision_ticks"] else 0.0
-        med_gspd = _median(r["goal_speeds"])
-        med_m1_spd = _median(r["opp_m1_speeds"])
+        agg_s, bs, rs = _summarize_bucket(r), _summarize_bucket(r["by_side"]["blue"]), _summarize_bucket(r["by_side"]["red"])
+        wr_gap_pp = abs(bs["win_rate"] - rs["win_rate"]) * 100.0; surv_gap_s = abs(bs["median_self_survival_s"] - rs["median_self_survival_s"])
+        nb, nr = max(1, bs["games"]), max(1, rs["games"])
+        cause_gap_pp = max(abs(bs["goals"]["scored"]/nb - rs["goals"]["scored"]/nr), abs(bs["opp_deaths"]["m1"]/nb - rs["opp_deaths"]["m1"]/nr), abs(bs["our_deaths"]["m1"]/nb - rs["our_deaths"]["m1"]/nr)) * 100.0
+        sym_ok = (wr_gap_pp <= 5.0) and (cause_gap_pp <= 5.0) and (surv_gap_s <= 2.0)
+        if not sym_ok: sym_failures.append(f"{label}: WR_gap={wr_gap_pp:.1f}pp, Cause_gap={cause_gap_pp:.1f}pp, Surv_gap={surv_gap_s:.2f}s")
+        tot_n += r["n"]; tot_ticks += r["total_ticks"]; tot_wall += r["wall_s"]; tot_cpu += r["child_cpu_s"]
+        for k, v in r["rew_sums"].items(): all_rew[k] = all_rew.get(k, 0.0) + v
+        entry = (agg_s["win_rate"], agg_s["wilson_ci_95"][0], agg_s["wilson_ci_95"][1], label, r["n"])
+        if worst is None or agg_s["win_rate"] < worst[0]: worst = entry
+        print(f"{label:22s} | {r['n']:4d} | {100*bs['win_rate']:6.1f}% | {100*rs['win_rate']:6.1f}% | {wr_gap_pp:5.1f}pp | {bs['median_self_survival_s']:4.1f}/{rs['median_self_survival_s']:4.1f}s | {cause_gap_pp:6.1f}pp | {bs['goals']['scored']:4d}/{rs['goals']['scored']:<5d} | {bs['opp_deaths']['m1']:4d}/{rs['opp_deaths']['m1']:<5d} | {bs['our_deaths']['m1']:4d}/{rs['our_deaths']['m1']:<5d} | {'PASS' if sym_ok else 'FAIL'}", flush=True)
+        role = PROBE_ROLE.get(label, "net"); p, lo, hi = agg_s["win_rate"], agg_s["wilson_ci_95"][0], agg_s["wilson_ci_95"][1]
+        md_lines.append(f"| {label} | {role} | {r['n']} | {100*p:.1f}% [{100*lo:.1f}%, {100*hi:.1f}%] | {100*bs['win_rate']:.1f}% | {100*rs['win_rate']:.1f}% | {wr_gap_pp:.1f}pp | {bs['median_self_survival_s']:.2f}s / {rs['median_self_survival_s']:.2f}s | {bs['median_decision_s']:.2f}s / {rs['median_decision_s']:.2f}s | {bs['our_deaths']['m1']}({bs['our_deaths']['m1_fast_ball']}/{bs['our_deaths']['m1_slow_ball']}) | {rs['our_deaths']['m1']}({rs['our_deaths']['m1_fast_ball']}/{rs['our_deaths']['m1_slow_ball']}) | {bs['opp_deaths']['m1']}({bs['opp_deaths']['m1_shot']}/{bs['opp_deaths']['m1_blunder']}) | {rs['opp_deaths']['m1']}({rs['opp_deaths']['m1_shot']}/{rs['opp_deaths']['m1_blunder']}) | {bs['goals']['scored']}/{rs['goals']['scored']} | {bs['goals']['conceded']}/{rs['goals']['conceded']} | {cause_gap_pp:.1f}pp | {'PASS' if sym_ok else 'FAIL'} |")
+        rows_json.append({"opponent": label, "role": role, "aggregate": agg_s, "blue": bs, "red": rs, "side_gaps": {"wr_gap_pp": round(wr_gap_pp, 3), "cause_gap_pp": round(cause_gap_pp, 3), "surv_gap_s": round(surv_gap_s, 3), "symmetry_pass": sym_ok}, "wall_s": round(r["wall_s"], 3), "total_ticks": r["total_ticks"], "ticks_per_s": round(r["ticks_per_s"], 1), "per_worker_cpu_pct": round(r["per_worker_cpu_pct"], 1)})
 
-        our_str = f"{r['self_m1']:3d}({r['self_m1_fast_ball']}/{r['self_m1_slow_ball']})/{r['self_m3']:2d}/{r['self_m4']}"
-        opp_str = f"{r['opp_m1']:3d}({r['opp_m1_shot']}/{r['opp_m1_blunder']})/{r['opp_m3']:3d}/{r['opp_m4']}"
-        ci_str = f"{100*p:5.1f}% [{100*lo:4.1f}%, {100*hi:4.1f}%]"
-        print(f"{label:24s} | {n:4d} | {ci_str:23s} | {ng_pct:4.1f}% | {med_surv_s:6.2f}s | {med_dec_s:5.2f}s | {our_str:23s} | {opp_str:29s}")
-
-        tot_n += n; tot_ticks += r["total_ticks"]; tot_wall += r["wall_s"]; tot_cpu += r["child_cpu_s"]
-        for k, v in r["rew_sums"].items():
-            all_rew[k] = all_rew.get(k, 0.0) + v
-
-        entry = (p, lo, hi, label, n)
-        if worst is None or p < worst[0]: worst = entry
-        if label in probe_names and (probe_worst is None or p < probe_worst[0]): probe_worst = entry
-
-        rows_json.append({
-            "opponent": label, "games": n, "wins": r["wins"], "losses": r["losses"], "no_goal": r["no_goal"],
-            "win_rate": round(p, 6), "wilson_ci_95": [round(lo, 6), round(hi, 6)],
-            "median_self_survival_s": round(med_surv_s, 3), "median_decision_s": round(med_dec_s, 3),
-            "our_deaths": {"m1": r["self_m1"], "m1_fast_ball": r["self_m1_fast_ball"], "m1_slow_ball": r["self_m1_slow_ball"], "m3": r["self_m3"], "m4": r["self_m4"], "median_ball_speed_px_s": _median(r["self_m1_speeds"])},
-            "opp_deaths": {"m1": r["opp_m1"], "m1_shot": r["opp_m1_shot"], "m1_blunder": r["opp_m1_blunder"], "m3_goal": r["opp_m3"], "m4": r["opp_m4"], "median_ball_speed_px_s": med_m1_spd},
-            "goals": {"scored": r["goals_scored"], "conceded": r["goals_conceded"], "median_entry_speed_px_s": med_gspd, "sources": r["goal_sources"]},
-            "wall_s": round(r["wall_s"], 3), "total_ticks": r["total_ticks"], "ticks_per_s": round(r["ticks_per_s"], 1), "per_worker_cpu_pct": round(r["per_worker_cpu_pct"], 1),
-        })
-        md_lines.append(
-            f"| {label} | {n} | {r['wins']} | {r['losses']} | {r['no_goal']} | {100*p:.1f}% [{100*lo:.1f}%, {100*hi:.1f}%] | "
-            f"{med_surv_s:.2f} | {med_dec_s:.2f} | {our_str} | {opp_str} | {med_gspd if med_gspd is not None else '-'} | {med_m1_spd if med_m1_spd is not None else '-'} | {r['ticks_per_s']:.1f} | {r['per_worker_cpu_pct']:.1f}% |"
-        )
-
-    overall_ticks_s = tot_ticks / max(1e-9, tot_wall)
-    overall_worker_cpu_pct = 100.0 * tot_cpu / max(1e-9, tot_wall * args.workers)
-    agg = {
-        "wins": sum(x["wins"] for x in rows_json),
-        "goals": sum(x["goals"]["scored"] for x in rows_json),
-        "opp_m1": sum(x["opp_deaths"]["m1"] for x in rows_json),
-        "opp_m1_shot": sum(x["opp_deaths"]["m1_shot"] for x in rows_json),
-        "opp_m1_blunder": sum(x["opp_deaths"]["m1_blunder"] for x in rows_json),
-        "opp_m4": sum(x["opp_deaths"]["m4"] for x in rows_json),
-        "self_m1": sum(x["our_deaths"]["m1"] for x in rows_json),
-        "self_m1_fast": sum(x["our_deaths"]["m1_fast_ball"] for x in rows_json),
-        "self_m1_slow": sum(x["our_deaths"]["m1_slow_ball"] for x in rows_json),
-        "self_m3": sum(x["our_deaths"]["m3"] for x in rows_json),
-        "self_m4": sum(x["our_deaths"]["m4"] for x in rows_json),
-    }
-    print(f"\nTHROUGHPUT: wall={tot_wall:.2f}s | total_ticks={tot_ticks:,} | ticks/s={overall_ticks_s:.1f} | per_worker_cpu={overall_worker_cpu_pct:.1f}% (workers={args.workers}, nproc={os.cpu_count()})")
-    print(f"AGG TWO-SIDED SPLIT: Wins={agg['wins']} (Goals={agg['goals']}, Opp_m1_Shot={agg['opp_m1_shot']}, Opp_m1_Blunder={agg['opp_m1_blunder']}, Opp_m4={agg['opp_m4']}) | OurDeaths: m1={agg['self_m1']} (fast={agg['self_m1_fast']}, slow={agg['self_m1_slow']}), m3={agg['self_m3']}, m4={agg['self_m4']}")
-    if worst: print(f"worst_opponent_win_rate: {100*worst[0]:.1f}% [{100*worst[1]:.1f}%, {100*worst[2]:.1f}%] vs {worst[3]} | exploitability_proxy = {1.0 - worst[0]:.4f}")
+    overall_ticks_s = tot_ticks / max(1e-9, tot_wall); overall_worker_cpu_pct = 100.0 * tot_cpu / max(1e-9, tot_wall * args.workers); gate_passed = len(sym_failures) == 0
+    print(f"\nSIDE-SYMMETRY GATE: {'PASS' if gate_passed else f'FAIL ({len(sym_failures)} opponents)'}", flush=True)
+    for sf in sym_failures: print("  FAIL:", sf, flush=True)
+    print(f"THROUGHPUT: wall={tot_wall:.2f}s | total_ticks={tot_ticks:,} | ticks/s={overall_ticks_s:.1f} | per_worker_cpu={overall_worker_cpu_pct:.1f}%", flush=True)
+    if worst: print(f"worst_opponent_win_rate: {100*worst[0]:.1f}% [{100*worst[1]:.1f}%, {100*worst[2]:.1f}%] vs {worst[3]} | exploitability_proxy = {1.0 - worst[0]:.4f}", flush=True)
 
     decomp_means = {k: round(all_rew[k] / max(1, tot_n), 6) for k in sorted(all_rew.keys(), key=lambda x: abs(all_rew[x]), reverse=True)}
     if args.out_json:
-        out_p = Path(args.out_json); out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(json.dumps({
-            "candidate": {"name": cand_name, "obsSize": cand_obs, "nActions": cand_nact},
-            "games_per_pair": args.games, "lag": args.lag, "temp": args.temp,
-            "fast_shot_threshold_px_s": 150.0,
-            "throughput": {"wall_s": round(tot_wall, 3), "total_ticks": tot_ticks, "ticks_per_s": round(overall_ticks_s, 1), "per_worker_cpu_pct": round(overall_worker_cpu_pct, 1), "workers": args.workers, "nproc": os.cpu_count()},
-            "aggregate_cause_split": agg,
-            "worst_opponent_win_rate": round(worst[0], 6) if worst else None, "worst_opponent_name": worst[3] if worst else None, "exploitability_proxy": round(1.0 - worst[0], 6) if worst else None,
-            "reward_decomposition_mean": decomp_means, "opponents": rows_json,
-        }, indent=2) + "\n", encoding="utf-8")
+        p = Path(args.out_json); p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"candidate": {"name": cand_name, "obsSize": cand_obs, "nActions": cand_nact}, "games_per_pair": args.games, "lag": args.lag, "temp": args.temp, "symmetry_gate": {"passed": gate_passed, "failures": sym_failures}, "throughput": {"wall_s": round(tot_wall, 3), "total_ticks": tot_ticks, "ticks_per_s": round(overall_ticks_s, 1), "per_worker_cpu_pct": round(overall_worker_cpu_pct, 1), "workers": args.workers, "nproc": os.cpu_count()}, "worst_opponent_win_rate": round(worst[0], 6) if worst else None, "worst_opponent_name": worst[3] if worst else None, "exploitability_proxy": round(1.0 - worst[0], 6) if worst else None, "reward_decomposition_mean": decomp_means, "opponents": rows_json}, indent=2) + "\n", encoding="utf-8")
     if args.out_md:
-        md_p = Path(args.out_md); md_p.parent.mkdir(parents=True, exist_ok=True)
-        md_lines.append("")
-        md_lines.append(f"- Aggregate Cause Split: **Wins={agg['wins']}** (`Goals={agg['goals']}`, `Opp m=1 Shot={agg['opp_m1_shot']}`, `Opp m=1 Blunder={agg['opp_m1_blunder']}`, `Opp m=4={agg['opp_m4']}`) | **Our Deaths:** `m=1={agg['self_m1']}` (`fast={agg['self_m1_fast']}`, `slow={agg['self_m1_slow']}`), `m=3={agg['self_m3']}`, `m=4={agg['self_m4']}`")
-        md_lines.append(f"- Throughput: `wall={tot_wall:.2f}s`, `total_ticks={tot_ticks:,}`, `ticks/s={overall_ticks_s:.1f}`, `per_worker_cpu={overall_worker_cpu_pct:.1f}%` (`workers={args.workers}`, `nproc={os.cpu_count()}`)")
+        p = Path(args.out_md); p.parent.mkdir(parents=True, exist_ok=True)
+        md_lines.append(f"\n- Side-Symmetry Gate (`<=5pp WR/Cause, <=2s Surv`): **{'PASS' if gate_passed else 'FAIL'}** ({len(sym_failures)} failures)")
+        md_lines.append(f"- Throughput: `wall={tot_wall:.2f}s`, `total_ticks={tot_ticks:,}`, `ticks/s={overall_ticks_s:.1f}`, `per_worker_cpu={overall_worker_cpu_pct:.1f}%`")
         if worst: md_lines.append(f"- `worst_opponent_win_rate`: **{100*worst[0]:.1f}% [{100*worst[1]:.1f}%, {100*worst[2]:.1f}%]** vs `{worst[3]}` (`exploitability_proxy = {1.0 - worst[0]:.4f}`)")
-        md_p.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+        p.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    if args.symmetry_gate and not gate_passed: sys.exit(2)
 
 
 if __name__ == "__main__":

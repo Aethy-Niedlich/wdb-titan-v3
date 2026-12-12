@@ -39,6 +39,7 @@ assert.equal(buildObsForSize(legacy30.obsSize, st, null, 0, 1, true, 0).length, 
 // Smoke test all 10 scripted adversary probes A1..A10
 const names = Object.keys(ADVERSARY_MODES);
 assert.equal(names.filter((n) => /^A\d+_/.test(n)).length, 10, 'Expected 10 adversary probes A1..A10');
+assert.ok(names.includes('Keeper') && names.includes('Shooter'), 'Expected Keeper & Shooter');
 assert.ok(names.includes('DoNothing'), 'Expected DoNothing passive probe');
 for (const name of names) {
   const bot = ADVERSARY_MODES[name](null);

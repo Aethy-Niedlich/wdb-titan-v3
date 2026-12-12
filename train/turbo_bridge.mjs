@@ -15,7 +15,7 @@ const ACTIVE_OBS_SIZE = NO_RAYS ? 316 : OBS_SIZE;
 const REC_BYTES = ACTIVE_OBS_SIZE * 4 + 4 + 1 + 1 + 1 + 2 + 2 + 1;
 const MAX_STEPS = 1200;
 
-const tapeFile = path.resolve('data/kickoff_tapes.json');
+const tapeFile = path.resolve('train_pool/kickoff_tapes.json');
 const BOOK = loadTapeBook(tapeFile);
 const { ALL_TAPES, SIM_TAPES } = BOOK;
 

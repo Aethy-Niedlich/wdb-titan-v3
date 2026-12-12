@@ -1,0 +1,20 @@
+{
+  "poolSha256": "123ddc039d9218e2201a49153a33685943fa6784abb21f582490d22e8f7d552a",
+  "files": [
+    {
+      "file": "train_pool/kickoff_tapes.json",
+      "bytes": 547510,
+      "sha256": "60762488bbebf0dfacc2448187b9bef288f26f28b7035ca4c5c29c9f2deb7034"
+    },
+    {
+      "file": "sim/scripted_bots.mjs",
+      "bytes": 37474,
+      "sha256": "658dbd29547ba1b1ab00f04a30f0986f7d0e94103e1e9f10c8a36298accf7ece"
+    },
+    {
+      "file": "sim/reward.mjs",
+      "bytes": 4056,
+      "sha256": "7147f71f9ff12c356e8e112351fb1bb15f237d24523133350516ffabf1cade2f"
+    }
+  ]
+}
