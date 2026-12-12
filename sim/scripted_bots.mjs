@@ -100,7 +100,7 @@ export class JsRuleBoss {
   }
   safePerpGrab(ox, oy, ovx, ovy, flight, t0, still) {
     const f0 = flight[Math.min(t0, flight.length - 1)], dist0 = Math.hypot(f0[1] - ox, f0[2] - oy);
-    if (still && dist0 < 38) return false;
+    if (still && dist0 < 36) return false;
     const radV = ((f0[1] - ox) * (f0[3] - ovx) + (f0[2] - oy) * (f0[4] - ovy)) / Math.max(1, dist0);
     if (radV < -120 && dist0 < 84) return false;
     if (dist0 < 48 && radV < -35) return false;
@@ -133,7 +133,7 @@ export class JsRuleBoss {
     return minC;
   }
   planInterceptJump(ox, oy, ovx, flight, stamina, deadline, still) {
-    const killM = still ? 9.5 : 11.0, dt = 1 / 30;
+    const killM = still ? 6.5 : 10.0, dt = 1 / 30;
     let best = null;
     for (let ij = 0; ij < JUMP_MODES.length; ij++) {
       const [jname, vy0, bt, hut, minSt, jbits] = JUMP_MODES[ij];
@@ -214,7 +214,7 @@ export class JsRuleBoss {
     return [nowV, bestV];
   }
   safetyLayer(ox, oy, ovx, ovy, flight, bits, stamina, still, stepNum) {
-    const onFloor = oy >= 454.5, h = (bits & RIGHT ? 1 : 0) - (bits & LEFT ? 1 : 0), killM = 12;
+    const onFloor = oy >= 454.5, h = (bits & RIGHT ? 1 : 0) - (bits & LEFT ? 1 : 0), killM = still ? 6.5 : 10.5;
     const planned = this.simMotion(ox, oy, ovx, ovy, flight, h, 10);
     if (planned >= killM && !(ox < 57 && h < 0)) return bits;
     const bx0 = flight[0][1], away = bx0 > ox ? -1 : 1;
@@ -296,7 +296,7 @@ export class JsRuleBoss {
     const bn = this.ballNearest(ox, oy, bx, by);
     const minD = (still || Math.hypot(bvx, bvy) <= 120) ? 38 : 44;
 
-    if (this.rushKickoff && stepNum === this.rushDelay && this.clipIdx === null && KO_OPENERS.length) {
+    if (this.rushKickoff && stepNum === this.rushDelay && this.clipIdx === null && KO_OPENERS.length && Math.hypot(e.xv ?? 0, e.yv ?? 0) > 10) {
       const pick = KO_OPENERS[Math.floor(Math.random() * KO_OPENERS.length)];
       this.clipIdx = pick[0]; this.koStop = pick[1]; this.clipFrame = 0;
     }
@@ -332,8 +332,9 @@ export class JsRuleBoss {
       }
     }
 
-    if (this.rushKickoff && !KO_OPENERS.length && stepNum < 30 && still && !this.jump && !ownThrow && ox < 305 && stepNum < 14) {
-      return _toWorld(isRed, RIGHT);
+    if (still && !this.jump && !ownThrow && Math.hypot(bx - ox, by - oy) > 54 && ox < 312) {
+      if (onFloor && ox >= 292 && stamina >= 620) return _toWorld(isRed, UP);
+      if (!onFloor && oy <= 432 && oy >= 385 && bn && dist >= 44 && stamina >= 550) return _toWorld(isRed, GRAPPLE);
     }
 
     if (this.jump) {
@@ -403,7 +404,7 @@ export class JsTapeBoss {
     const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
     const dist = Math.hypot(bx - ox, by - oy), stamina = o.stamina ?? 1000;
     const { ALL_TAPES, CLIP_GRID, KO_OPENERS } = this.book;
-    if (stepNum === 0 && this.clipIdx === null && KO_OPENERS.length && Math.random() < 0.75) {
+    if (stepNum === 0 && this.clipIdx === null && KO_OPENERS.length && Math.random() < 0.75 && Math.hypot(state.ball.xv, state.ball.yv) > 10) {
       const pick = KO_OPENERS[Math.floor(Math.random() * KO_OPENERS.length)];
       this.clipIdx = pick[0]; this.koStop = pick[1]; this.clipFrame = 0;
     }
@@ -487,10 +488,63 @@ export class A3WallHugger {
   }
 }
 
+export class ShooterBot {
+  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, true, false, book); this.holdT = 0; this.relCd = -1; }
+  reset() { this.helper.reset(); this.holdT = 0; this.relCd = -1; }
+  act(state, oppId, _s, stepNum) {
+    if (state.ftu >= 0) return 0;
+    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
+    const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
+    const stamina = o.stamina ?? 1000, onFloor = oy >= 454.5, dist = Math.hypot(bx - ox, by - oy), flight = simFlight(bx, by, bvx, bvy, 1.6);
+
+    if (o.holdingBall) {
+      this.holdT++;
+      const fl = simFlight(bx, by, bvx, bvy, 1.5);
+      const hitsGoal = fl.some((q) => inNet(q[1], q[2], 'theirs'));
+      // Pendulum release: release as soon as ball arcs into enemy goal or fast rightward clear (bvx >= 200 & safe away from self)
+      if (hitsGoal || (this.holdT >= 4 && bvx >= 210 && bx > ox + 20 && by < 445)) {
+        this.holdT = 0; this.relCd = stepNum + 15;
+        return 0;
+      }
+      if (stamina < 540 || this.holdT > 45 || dist < 34) {
+        this.holdT = 0; this.relCd = stepNum + 18;
+        return _toWorld(isRed, LEFT | (oy < 452 ? UP : 0));
+      }
+      // Pull LEFT + UP to whip ball forward/upward like a sling while pulling disc safely away from ball & barrier!
+      let bits = GRAPPLE | LEFT;
+      if (oy > 340) bits |= UP;
+      return _toWorld(isRed, bits);
+    }
+
+    this.holdT = 0;
+    const canGrab = stepNum >= this.relCd && stamina >= 600;
+    const ballCloserThanFloor = (dist - BALL_R) < (FLOOR_Y - oy - 2.0);
+    const ballCloserThanWall = (dist - BALL_R) < (Math.abs(365 - ox) - 2.0);
+    if (!onFloor && canGrab && dist >= 44 && dist <= 108 && ox < bx - 18 && ballCloserThanFloor && ballCloserThanWall) {
+      if (this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, Math.hypot(bvx, bvy) < 40)) {
+        return _toWorld(isRed, GRAPPLE);
+      }
+    }
+
+    let bits = 0;
+    const targetX = Math.min(314, bx - 58);
+    if (onFloor) {
+      const dx = targetX - ox, wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, dx * 2.4));
+      if (wv > ovx + 6) bits = RIGHT; else if (wv < ovx - 6) bits = LEFT;
+      if (canGrab && Math.abs(dx) < 28 && dist < 115 && bx > ox + 28) bits |= UP;
+    } else {
+      const ha = this.helper.airSteer(ox, oy, ovx, o.yv, flight, false, false);
+      if (ha < 0) bits = LEFT; else if (ha > 0) bits = RIGHT;
+    }
+    return _toWorld(isRed, this.helper.safetyLayer(ox, oy, ovx, o.yv, flight, bits, stamina, Math.hypot(bvx, bvy) < 40, stepNum));
+  }
+}
+
 export class A4HeavyMode {
-  constructor(book = null) { this.boss = new JsRuleBoss(false, false, 1, false, false, book); }
-  reset() { this.boss.reset(); }
-  act(state, oppId, selfId, stepNum) { return state.ftu >= 0 ? 0 : (this.boss.act(state, oppId, selfId, stepNum) | HEAVY); }
+  constructor(book = null) { this.sh = new ShooterBot(book); }
+  reset() { this.sh.reset(); }
+  act(state, oppId, selfId, stepNum) { return state.ftu >= 0 ? 0 : (this.sh.act(state, oppId, selfId, stepNum) | HEAVY); }
 }
 
 export class A5FeintChaser {
@@ -508,15 +562,9 @@ export class A5FeintChaser {
 }
 
 export class A6AngleShooter {
-  constructor(book = null) { this.boss = new JsRuleBoss(false, true, 1, true, false, book); }
-  reset() { this.boss.reset(); }
-  act(state, oppId, selfId, stepNum) {
-    if (state.ftu >= 0) return 0;
-    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
-    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
-    if (o.holdingBall && simFlight(cx(state.ball.x), state.ball.y, cvx(state.ball.xv), state.ball.yv, 1.5).some((q) => inNet(q[1], q[2], 'theirs') || (q[1] > 560 && q[2] > 280 && q[3] > 220))) return 0;
-    return this.boss.act(state, oppId, selfId, stepNum);
-  }
+  constructor(book = null) { this.sh = new ShooterBot(book); }
+  reset() { this.sh.reset(); }
+  act(state, oppId, selfId, stepNum) { return this.sh.act(state, oppId, selfId, stepNum); }
 }
 
 export class A7Spammer {
@@ -535,24 +583,14 @@ export class A7Spammer {
 }
 
 export class A8FixedSide {
-  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, false, false, book); }
-  reset() { this.helper.reset(); }
-  act(state, oppId, _s, stepNum) {
+  constructor(book = null) { this.sh = new ShooterBot(book); }
+  reset() { this.sh.reset(); }
+  act(state, oppId, selfId, stepNum) {
     if (state.ftu >= 0) return 0;
     const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
-    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
-    const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
-    const dist = Math.hypot(bx - ox, by - oy), flight = simFlight(bx, by, bvx, bvy, 1.2);
-    let bits = 0;
-    if (o.holdingBall) bits = (bvx > 180 && bx > ox) ? 0 : (GRAPPLE | RIGHT | (oy < 452 ? UP : 0));
-    else if (ox > bx - 36) bits = LEFT;
-    else {
-      const wantX = Math.max(40, Math.min(315, bx - 52));
-      bits = ox < wantX - 6 ? RIGHT : (ox > wantX + 6 ? LEFT : 0);
-      if (oy >= 454.5 && by < 425 && dist < 110 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false)) bits |= UP;
-      if (dist <= 105 && dist >= 42 && ox < bx - 22 && (o.stamina ?? 1000) >= 540 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false)) bits |= GRAPPLE;
-    }
-    return _toWorld(isRed, this.helper.safetyLayer(ox, oy, ovx, o.yv, flight, bits, o.stamina ?? 1000, false, stepNum));
+    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x);
+    if (!o.holdingBall && cx(o.x) > cx(state.ball.x) - 24) return _toWorld(isRed, LEFT);
+    return this.sh.act(state, oppId, selfId, stepNum);
   }
 }
 
@@ -565,7 +603,7 @@ export class KeeperBot {
     const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
     const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
     const stamina = o.stamina ?? 1000, onFloor = oy >= 454.5, dist = Math.hypot(bx - ox, by - oy);
-    if (o.holdingBall) return (bvx > 140 && bx > ox) ? 0 : _toWorld(isRed, GRAPPLE | RIGHT | (oy < 452 ? UP : 0));
+    if (o.holdingBall) return (bvx > 140 && bx > ox) ? 0 : _toWorld(isRed, GRAPPLE | LEFT | (oy > 360 ? UP : 0));
     const flight = simFlight(bx, by, bvx, bvy, 1.5), threat = flight.find((q) => inNet(q[1], q[2], 'ours'));
     let spotX = threat ? Math.max(60, Math.min(220, threat[1] - 25)) : (bx < 365 ? Math.max(70, Math.min(250, bx - 68)) : 165), bits = 0;
     if (onFloor) {
@@ -573,30 +611,6 @@ export class KeeperBot {
       if (wv > ovx + 6) bits = RIGHT; else if (wv < ovx - 6) bits = LEFT;
       if (threat && threat[0] < 0.55 && threat[2] < 430 && Math.abs(ox - spotX) < 55 && stamina >= 620 && this.helper.simMotion(ox, oy, ovx, o.yv, flight, 0, 12, JUMP_MODES[1]) >= 10) bits = UP | GRAPPLE;
     } else if (bx < 340 && dist >= 44 && dist <= 112 && stamina >= 550 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false)) bits = GRAPPLE;
-    return _toWorld(isRed, this.helper.safetyLayer(ox, oy, ovx, o.yv, flight, bits, stamina, false, stepNum));
-  }
-}
-
-export class ShooterBot {
-  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, true, false, book); }
-  reset() { this.helper.reset(); }
-  act(state, oppId, _s, stepNum) {
-    if (state.ftu >= 0) return 0;
-    const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
-    const isRed = o.team === TEAM_RED, cx = (x) => (isRed ? WIDTH - x : x), cvx = (v) => (isRed ? -v : v);
-    const ox = cx(o.x), oy = o.y, ovx = cvx(o.xv), bx = cx(state.ball.x), by = state.ball.y, bvx = cvx(state.ball.xv), bvy = state.ball.yv;
-    const stamina = o.stamina ?? 1000, onFloor = oy >= 454.5, dist = Math.hypot(bx - ox, by - oy), flight = simFlight(bx, by, bvx, bvy, 1.6);
-    if (o.holdingBall) {
-      if (simFlight(bx, by, bvx, bvy, 1.5).some((q) => inNet(q[1], q[2], 'theirs')) || (bvx > 260 && bx > 350 && by > 240)) return 0;
-      return stamina < 550 ? _toWorld(isRed, LEFT) : _toWorld(isRed, GRAPPLE | RIGHT | (oy < 452 && by > oy - 15 ? UP : 0));
-    }
-    let bits = 0;
-    if (onFloor) {
-      const dx = Math.min(340, bx - 64) - ox, wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, dx * 2.2));
-      if (wv > ovx + 6) bits = RIGHT; else if (wv < ovx - 6) bits = LEFT;
-      if (Math.abs(dx) < 38 && dist >= 46 && dist <= 112 && stamina >= 620 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false) && this.helper.simMotion(ox, oy, ovx, o.yv, flight, 0, 14, JUMP_MODES[1]) >= 10) bits = UP | GRAPPLE;
-    } else if (dist >= 44 && dist <= 112 && stamina >= 550 && ox < bx - 10 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false)) bits = GRAPPLE;
-    else { const ha = this.helper.airSteer(ox, oy, ovx, o.yv, flight, false, false); if (ha < 0) bits = LEFT; else if (ha > 0) bits = RIGHT; }
     return _toWorld(isRed, this.helper.safetyLayer(ox, oy, ovx, o.yv, flight, bits, stamina, false, stepNum));
   }
 }
