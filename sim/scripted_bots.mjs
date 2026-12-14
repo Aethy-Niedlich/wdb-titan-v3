@@ -91,6 +91,7 @@ export class JsRuleBoss {
     this.noRegrabUntil = -1; this.ownThrowUntil = -1; this.jump = null; this.jumpT = 0;
     this.lastJumpEnd = -99; this.clipIdx = null; this.clipFrame = 0; this.koStop = null; this.clipCd = 0;
     this.rushDelay = (this.randomDelay && Math.random() < 0.35) ? (5 + Math.floor(Math.random() * 20)) : 0;
+    this._shootHold = 0; this._shootCd = -1;
   }
   ballNearest(ox, oy, bx, by) {
     const dist = Math.hypot(bx - ox, by - oy), bd = dist - BALL_R;
@@ -277,6 +278,7 @@ export class JsRuleBoss {
       if (stamina <= 525 || this.holdTicks > 80) return doRel((bx < ox ? RIGHT : LEFT) | (by > oy && oy < 452 ? UP : 0));
       let bits = GRAPPLE;
       if (ox < 80) { bits |= RIGHT; if (oy < 452) bits |= UP; }
+      else if (bx > ox + 15 && by > 360) { bits = GRAPPLE | LEFT | (oy > 340 ? UP : 0); }
       else {
         const dx = bx - ox, dy = by - oy, cross = dx * bvy - dy * bvx;
         let px, py;
@@ -332,9 +334,17 @@ export class JsRuleBoss {
       }
     }
 
-    if (still && !this.jump && !ownThrow && Math.hypot(bx - ox, by - oy) > 54 && ox < 312) {
-      if (onFloor && ox >= 292 && stamina >= 620) return _toWorld(isRed, UP);
-      if (!onFloor && oy <= 432 && oy >= 385 && bn && dist >= 44 && stamina >= 550) return _toWorld(isRed, GRAPPLE);
+    if (!onFloor && (bx - ox) > 14 && dist >= 40 && dist <= 108 && (dist - BALL_R) < (FLOOR_Y - oy - 1.5) && (dist - BALL_R) < (Math.abs(365 - ox) - 1.5) && !ownThrow && stamina >= 600 && this.safePerpGrab(ox, oy, ovx, ovy, flight, 0, still)) {
+      return _toWorld(isRed, GRAPPLE);
+    }
+    if (still && !this.jump && !ownThrow) {
+      const tx = Math.max(45, Math.min(324, bx - 46));
+      if (onFloor) {
+        const dx = tx - ox, wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, dx * 2.4));
+        let b = wv > ovx + 6 ? RIGHT : (wv < ovx - 6 ? LEFT : 0);
+        if (Math.abs(dx) < 16 && Math.abs(ovx) < 55 && stamina >= 600) b = UP;
+        return _toWorld(isRed, this.safetyLayer(ox, oy, ovx, ovy, flight, b, stamina, still, stepNum));
+      }
     }
 
     if (this.jump) {
@@ -500,18 +510,17 @@ export class ShooterBot {
 
     if (o.holdingBall) {
       this.holdT++;
-      const fl = simFlight(bx, by, bvx, bvy, 1.5);
+      const fl = simFlight(bx, by, bvx, bvy, 1.6);
       const hitsGoal = fl.some((q) => inNet(q[1], q[2], 'theirs'));
-      // Pendulum release: release as soon as ball arcs into enemy goal or fast rightward clear (bvx >= 200 & safe away from self)
-      if (hitsGoal || (this.holdT >= 4 && bvx >= 210 && bx > ox + 20 && by < 445)) {
-        this.holdT = 0; this.relCd = stepNum + 15;
+      if (hitsGoal || (this.holdT >= 5 && bvx >= 200 && bx > ox + 22 && by < 435)) {
+        this.holdT = 0; this.relCd = stepNum + 18;
         return 0;
       }
-      if (stamina < 540 || this.holdT > 45 || dist < 34) {
-        this.holdT = 0; this.relCd = stepNum + 18;
+      if (stamina < 540 || this.holdT > 45 || dist < 32) {
+        this.holdT = 0; this.relCd = stepNum + 20;
         return _toWorld(isRed, LEFT | (oy < 452 ? UP : 0));
       }
-      // Pull LEFT + UP to whip ball forward/upward like a sling while pulling disc safely away from ball & barrier!
+      // Sling whip: pull LEFT + UP so rope swings ball forward/over barrier while pulling disc left/safe!
       let bits = GRAPPLE | LEFT;
       if (oy > 340) bits |= UP;
       return _toWorld(isRed, bits);
@@ -519,20 +528,23 @@ export class ShooterBot {
 
     this.holdT = 0;
     const canGrab = stepNum >= this.relCd && stamina >= 600;
-    const ballCloserThanFloor = (dist - BALL_R) < (FLOOR_Y - oy - 2.0);
-    const ballCloserThanWall = (dist - BALL_R) < (Math.abs(365 - ox) - 2.0);
-    if (!onFloor && canGrab && dist >= 44 && dist <= 108 && ox < bx - 18 && ballCloserThanFloor && ballCloserThanWall) {
+    const ballSurf = dist - BALL_R;
+    const floorDist = FLOOR_Y - oy;
+    const wallDist = Math.abs(365 - ox);
+    // In mid-air, ball surface must be strictly closer than both floor and center barrier!
+    if (!onFloor && canGrab && dist >= 40 && dist <= 108 && ox < bx - 14 && ballSurf < floorDist - 1.5 && ballSurf < wallDist - 1.5) {
       if (this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, Math.hypot(bvx, bvy) < 40)) {
         return _toWorld(isRed, GRAPPLE);
       }
     }
 
     let bits = 0;
-    const targetX = Math.min(314, bx - 58);
+    // Stand at bx - 46 (x~319 for center ball): at jump apex y=433, ballSurf=34 < floorDist=42 < wallDist=46!
+    const targetX = Math.max(45, Math.min(324, bx - 46));
     if (onFloor) {
       const dx = targetX - ox, wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, dx * 2.4));
       if (wv > ovx + 6) bits = RIGHT; else if (wv < ovx - 6) bits = LEFT;
-      if (canGrab && Math.abs(dx) < 28 && dist < 115 && bx > ox + 28) bits |= UP;
+      if (canGrab && Math.abs(dx) < 16 && Math.abs(ovx) < 55 && bx > ox + 22) bits = UP;
     } else {
       const ha = this.helper.airSteer(ox, oy, ovx, o.yv, flight, false, false);
       if (ha < 0) bits = LEFT; else if (ha > 0) bits = RIGHT;
