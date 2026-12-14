@@ -121,7 +121,7 @@ export class JsRuleBoss {
     let minC = Math.hypot(flight[0][1] - mx, flight[0][2] - my) - 24.5;
     for (let i = 1; i < limit; i++) {
       if (i <= holdTicks && h !== 0) vx += h * ACCEL_DV;
-      else if (h === 0) vx = vx > 0 ? Math.max(0, vx - ACCEL_DV) : Math.min(0, vx + ACCEL_DV);
+      else vx = vx > 0 ? Math.max(0, vx - ACCEL_DV) : Math.min(0, vx + ACCEL_DV);
       if (onFloor) vx = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, vx));
       mx = Math.max(12, Math.min(353, mx + vx * dt));
       if (!onFloor) {
@@ -216,7 +216,7 @@ export class JsRuleBoss {
   }
   safetyLayer(ox, oy, ovx, ovy, flight, bits, stamina, still, stepNum) {
     const onFloor = oy >= 454.5, h = (bits & RIGHT ? 1 : 0) - (bits & LEFT ? 1 : 0), killM = still ? 6.5 : 10.5;
-    const planned = this.simMotion(ox, oy, ovx, ovy, flight, h, 10);
+    const planned = this.simMotion(ox, oy, ovx, ovy, flight, h, 3);
     if (planned >= killM && !(ox < 57 && h < 0)) return bits;
     const bx0 = flight[0][1], away = bx0 > ox ? -1 : 1;
     let bestC = -1e9, bestH = 0;
@@ -317,7 +317,7 @@ export class JsRuleBoss {
       }
     }
 
-    if (this.enablePlaybook && this.clipCd === 0 && CLIP_GRID.size && stepNum >= 50 && stepNum % 2 === 0 && stamina >= 680 && dist <= 200 && !ownThrow) {
+    if (this.enablePlaybook && !still && this.clipCd === 0 && CLIP_GRID.size && stepNum >= 50 && stepNum % 2 === 0 && stamina >= 680 && dist <= 200 && !ownThrow) {
       const bucket = CLIP_GRID.get(`${Math.floor(bx / 60)},${Math.floor(by / 60)}`);
       if (bucket) {
         let bestHit = null, bestSc = 1e9;
@@ -337,12 +337,17 @@ export class JsRuleBoss {
     if (!onFloor && (bx - ox) > 14 && dist >= 40 && dist <= 108 && (dist - BALL_R) < (FLOOR_Y - oy - 1.5) && (dist - BALL_R) < (Math.abs(365 - ox) - 1.5) && !ownThrow && stamina >= 600 && this.safePerpGrab(ox, oy, ovx, ovy, flight, 0, still)) {
       return _toWorld(isRed, GRAPPLE);
     }
-    if (still && !this.jump && !ownThrow) {
+    if (still && !ownThrow) {
+      this.jump = null;
       const tx = Math.max(45, Math.min(324, bx - 46));
       if (onFloor) {
         const dx = tx - ox, wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, dx * 2.4));
         let b = wv > ovx + 6 ? RIGHT : (wv < ovx - 6 ? LEFT : 0);
         if (Math.abs(dx) < 16 && Math.abs(ovx) < 55 && stamina >= 600) b = UP;
+        return _toWorld(isRed, this.safetyLayer(ox, oy, ovx, ovy, flight, b, stamina, still, stepNum));
+      } else {
+        const ha = this.airSteer(ox, oy, ovx, ovy, flight, still, false);
+        const b = ha < 0 ? LEFT : (ha > 0 ? RIGHT : 0);
         return _toWorld(isRed, this.safetyLayer(ox, oy, ovx, ovy, flight, b, stamina, still, stepNum));
       }
     }
