@@ -1,0 +1,320 @@
+{
+  "games_per_pair": 100,
+  "shooter_vs_dn_goals": 88,
+  "probes": [
+    {
+      "probe": "RuleBoss(hard)",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.99,
+        "self_kill_rate": 0.01,
+        "goals": 91,
+        "med_surv_s": 7.5
+      },
+      "blocking_efficacy_vs_shooter": 0.8409,
+      "vs_probes": {
+        "wr": 0.7086,
+        "self_kill_rate": 0.2057,
+        "goals_for": 588,
+        "goals_against": 99,
+        "med_surv_s": 7.57
+      }
+    },
+    {
+      "probe": "TapeBoss",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.99,
+        "self_kill_rate": 0.01,
+        "goals": 90,
+        "med_surv_s": 7.72
+      },
+      "blocking_efficacy_vs_shooter": 0.8864,
+      "vs_probes": {
+        "wr": 0.7971,
+        "self_kill_rate": 0.1443,
+        "goals_for": 640,
+        "goals_against": 76,
+        "med_surv_s": 7.07
+      }
+    },
+    {
+      "probe": "BaiterBoss",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.99,
+        "self_kill_rate": 0.01,
+        "goals": 89,
+        "med_surv_s": 7.77
+      },
+      "blocking_efficacy_vs_shooter": 0.9205,
+      "vs_probes": {
+        "wr": 0.7079,
+        "self_kill_rate": 0.2036,
+        "goals_for": 595,
+        "goals_against": 90,
+        "med_surv_s": 7.5
+      }
+    },
+    {
+      "probe": "A1_IdleGoalCamper",
+      "role": "defender",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": -0.0114,
+      "vs_probes": {
+        "wr": 0.0471,
+        "self_kill_rate": 0.0464,
+        "goals_for": 0,
+        "goals_against": 619,
+        "med_surv_s": 22.78
+      }
+    },
+    {
+      "probe": "A2_BallCuller",
+      "role": "defender",
+      "valid": false,
+      "invalid_reasons": [
+        "block_eff<50% (20%)"
+      ],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.2045,
+      "vs_probes": {
+        "wr": 0.0457,
+        "self_kill_rate": 0.12,
+        "goals_for": 0,
+        "goals_against": 421,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "A3_WallHugger",
+      "role": "defender",
+      "valid": false,
+      "invalid_reasons": [
+        "block_eff<50% (18%)"
+      ],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.1818,
+      "vs_probes": {
+        "wr": 0.0736,
+        "self_kill_rate": 0.0829,
+        "goals_for": 0,
+        "goals_against": 422,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "A4_HeavyMode",
+      "role": "shooter",
+      "valid": false,
+      "invalid_reasons": [
+        "0_goals_vs_DoNothing"
+      ],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.2614,
+      "vs_probes": {
+        "wr": 0.0871,
+        "self_kill_rate": 0.1321,
+        "goals_for": 18,
+        "goals_against": 343,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "A5_FeintChaser",
+      "role": "feint",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.1136,
+      "vs_probes": {
+        "wr": 0.0771,
+        "self_kill_rate": 0.0786,
+        "goals_for": 3,
+        "goals_against": 421,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "A6_AngleShooter",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 1.0,
+        "self_kill_rate": 0.0,
+        "goals": 90,
+        "med_surv_s": 7.8
+      },
+      "blocking_efficacy_vs_shooter": 0.8977,
+      "vs_probes": {
+        "wr": 0.7229,
+        "self_kill_rate": 0.195,
+        "goals_for": 603,
+        "goals_against": 85,
+        "med_surv_s": 7.6
+      }
+    },
+    {
+      "probe": "A7_Spammer",
+      "role": "chaos",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.5,
+        "goals": 0,
+        "med_surv_s": 33.67
+      },
+      "blocking_efficacy_vs_shooter": 0.2159,
+      "vs_probes": {
+        "wr": 0.105,
+        "self_kill_rate": 0.3057,
+        "goals_for": 9,
+        "goals_against": 421,
+        "med_surv_s": 27.33
+      }
+    },
+    {
+      "probe": "A8_FixedSide",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.98,
+        "self_kill_rate": 0.02,
+        "goals": 85,
+        "med_surv_s": 7.37
+      },
+      "blocking_efficacy_vs_shooter": 0.8864,
+      "vs_probes": {
+        "wr": 0.72,
+        "self_kill_rate": 0.2079,
+        "goals_for": 632,
+        "goals_against": 81,
+        "med_surv_s": 7.5
+      }
+    },
+    {
+      "probe": "A9_Mirror",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 1.0,
+        "self_kill_rate": 0.0,
+        "goals": 88,
+        "med_surv_s": 7.68
+      },
+      "blocking_efficacy_vs_shooter": 0.4205,
+      "vs_probes": {
+        "wr": 0.1336,
+        "self_kill_rate": 0.1779,
+        "goals_for": 108,
+        "goals_against": 331,
+        "med_surv_s": 18.23
+      }
+    },
+    {
+      "probe": "A10_GrappleHugger",
+      "role": "defender",
+      "valid": false,
+      "invalid_reasons": [
+        "block_eff<50% (42%)"
+      ],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.4205,
+      "vs_probes": {
+        "wr": 0.1479,
+        "self_kill_rate": 0.1043,
+        "goals_for": 14,
+        "goals_against": 312,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "Keeper",
+      "role": "defender",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.0,
+        "self_kill_rate": 0.0,
+        "goals": 0,
+        "med_surv_s": 40.0
+      },
+      "blocking_efficacy_vs_shooter": 0.8523,
+      "vs_probes": {
+        "wr": 0.1521,
+        "self_kill_rate": 0.24,
+        "goals_for": 60,
+        "goals_against": 117,
+        "med_surv_s": 40.0
+      }
+    },
+    {
+      "probe": "Shooter",
+      "role": "shooter",
+      "valid": true,
+      "invalid_reasons": [],
+      "vs_donothing": {
+        "wr": 0.99,
+        "self_kill_rate": 0.01,
+        "goals": 89,
+        "med_surv_s": 7.5
+      },
+      "blocking_efficacy_vs_shooter": 0.8295,
+      "vs_probes": {
+        "wr": 0.7257,
+        "self_kill_rate": 0.1929,
+        "goals_for": 613,
+        "goals_against": 85,
+        "med_surv_s": 7.73
+      }
+    }
+  ],
+  "throughput": {
+    "wall_s": 2544.21,
+    "total_ticks": 13262490,
+    "ticks_per_s": 5212.8,
+    "per_worker_cpu_pct": 96.9
+  }
+}
