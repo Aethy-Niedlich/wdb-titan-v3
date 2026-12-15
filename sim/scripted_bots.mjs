@@ -554,7 +554,7 @@ export class A4HeavyMode {
     let bits = HEAVY;
     if (onFloor) {
       if (ox < wantX - 6) bits |= RIGHT; else if (ox > wantX + 6) bits |= LEFT;
-      if (!o.holdingBall && dist >= 40 && dist <= 95 && ox < bx - 16 && stamina >= 600 && by < 430) bits |= UP | GRAPPLE;
+      if (!o.holdingBall && dist >= 40 && dist <= 95 && ox < bx - 16 && stamina >= 600) bits |= UP | GRAPPLE;
     } else if (dist >= 42 && dist <= 105 && ox < bx - 14 && stamina >= 550 && this.helper.safePerpGrab(ox, oy, ovx, o.yv, flight, 0, false)) {
       bits |= GRAPPLE;
     }

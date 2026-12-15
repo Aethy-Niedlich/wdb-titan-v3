@@ -89,7 +89,7 @@ for (let ep = 0; ep < EPISODES; ep++) {
     st.discs['0'].alive = (t % 11 !== 0);
     st.discs['0'].x = 460 + (t % 17) * 8;
     st.discs['0'].stamina = (t % 6 === 0) ? 350 : 950;
-    st.discs['0'].holdingBall = (t % 7 === 0);
+    st.discs['0'].holdingBall = (t % 13 === 0);
     st.discs['0'].rope = (t % 7 === 0) ? [bx, by] : null;
     st.ftu = (t % 9 === 0) ? 45 : -1;
 
