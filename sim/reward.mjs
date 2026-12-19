@@ -87,7 +87,7 @@ export function stepReward({
     } else if (canonBx <= HALF_W + 30) {
       if (dist > 65 && bspd < 480) terms.approach_ball += sc * 0.005 * Math.max(-3, Math.min(3, dPrev - dist));
     }
-    if (canonBx > HALF_W) terms.opp_half_push += sc * 0.007 * Math.max(0, canonVx / BALL_MAX_V);
+    if (canonBx > HALF_W + 2.0) terms.opp_half_push += sc * 0.007 * Math.max(0, canonVx / BALL_MAX_V);
   }
 
   let total = 0;

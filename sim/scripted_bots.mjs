@@ -610,8 +610,8 @@ export class A8FixedSide {
 }
 
 export class KeeperBot {
-  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, false, false, book); this.jump = null; this.jt = 0; }
-  reset() { this.helper.reset(); this.jump = null; this.jt = 0; }
+  constructor(book = null) { this.helper = new JsRuleBoss(false, false, 1, false, false, book); this.jump = null; this.jt = 0; this.ballLeft = false; }
+  reset() { this.helper.reset(); this.jump = null; this.jt = 0; this.ballLeft = false; }
   act(state, oppId, _s, stepNum) {
     if (state.ftu >= 0) return 0;
     const o = state.discs[String(oppId)]; if (!o || !o.alive) return 0;
@@ -644,10 +644,11 @@ export class KeeperBot {
       return _toWorld(isRed, GRAPPLE);
     }
     let spotX = 145;
+    const dbK = bx - HALF_W; if (dbK < -2.0) this.ballLeft = true; else if (dbK > 2.0) this.ballLeft = false;
     if (threat) {
       const cp = flight.find((q) => q[1] >= 75 && q[1] <= 240) || threat;
       spotX = Math.max(55, Math.min(235, cp[1] - 15));
-    } else if (bx < 365) spotX = Math.max(60, Math.min(245, bx - 70));
+    } else if (this.ballLeft) spotX = Math.max(60, Math.min(245, bx - 70));
     let bits = 0;
     if (onFloor) {
       const wv = Math.max(-GROUND_VMAX, Math.min(GROUND_VMAX, (spotX - ox) * 2.5));
