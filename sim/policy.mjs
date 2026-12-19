@@ -40,7 +40,7 @@ export class WdbPolicy {
     return x;
   }
 
-  actRawBits(obs, temp = 0.0) {
+  actRawBits(obs, temp = 0.0, rng = Math.random) {
     const x = this.logits(obs);
     if (temp <= 0) {
       let bi = 0, bv = -1e9;
@@ -50,7 +50,7 @@ export class WdbPolicy {
     let mv = -1e9; for (let i = 0; i < x.length; i++) if (x[i] > mv) mv = x[i];
     let se = 0; const pr = new Float64Array(x.length);
     for (let i = 0; i < x.length; i++) { pr[i] = Math.exp((x[i] - mv) / temp); se += pr[i]; }
-    let r = Math.random() * se;
+    let r = rng() * se;
     for (let i = 0; i < pr.length; i++) { r -= pr[i]; if (r <= 0) return this.actionTable[i] ?? 0; }
     return this.actionTable[0] ?? 0;
   }

@@ -31,9 +31,21 @@ function mirrorRawState(snap, ballIdx) {
   return m;
 }
 
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function withRng(rng, fn) {
+  const orig = Math.random;
+  Math.random = rng;
+  try { return fn(); } finally { Math.random = orig; }
+}
+const STARTUP_RNG = makeRng(42069);
+
 const BACKPLAY_STATES = [];
 const DEFENSE_STATES = [];
-{
+withRng(STARTUP_RNG, () => {
   const genEng = new WdbEngine(), chkEng = new WdbEngine();
   const rb0 = new JsRuleBoss(true, true, 1, true, false, BOOK);
   const rb1 = new JsRuleBoss(true, true, 1, false, false, BOOK);
@@ -96,7 +108,7 @@ const DEFENSE_STATES = [];
     const rchk = chkEng.step({ '0': 0, '1': 0 }, 1);
     if (rchk.winner === null && rchk.state.discs['1']?.alive && rchk.state.discs['0']?.alive) DEFENSE_STATES.push(raw);
   }
-}
+});
 
 const MODE_IDLE = 0, MODE_EASY = 1, MODE_MED = 2, MODE_HARD = 3, MODE_TAPE = 4, MODE_SP = 5, MODE_TAPEBOSS = 6, MODE_AGGRO = 7;
 const TIER_MIX = {
@@ -155,9 +167,13 @@ class SlotEnv {
     this.steps = 0; this.activeSteps = 0; this.centerIdleTicks = 0; this.wasGoalThreat = false;
     this.lagTicks = 0; this.actQueue = []; this.lastSentBits = 0; this.oppLastSentBits = 0;
     this.epTerms = emptyRewardBreakdown();
-    this.state = null;
+    this.state = null; this.rng = makeRng(1); this.useDefense = false; this.prevBallLeft = 0;
   }
   reset(seed) {
+    this.rng = makeRng(seed);
+    return withRng(this.rng, () => this._resetInner(seed));
+  }
+  _resetInner(seed) {
     this.steps = 0; this.activeSteps = 0; this.centerIdleTicks = 0; this.wasGoalThreat = false;
     this.epTerms = emptyRewardBreakdown();
     this.selfTracker.reset(); this.oppTracker.reset();
@@ -239,9 +255,14 @@ class SlotEnv {
     } else {
       this.state = this.eng.reset([{ id: 0, team: TEAM_RED }, { id: 1, team: TEAM_BLUE }], seed, { skipCountdown: true });
     }
-    return this.selfTracker.observe(this.state, this.selfId, this.oppId, this.mirror, 0);
+    const ob0 = this.selfTracker.observe(this.state, this.selfId, this.oppId, this.mirror, 0);
+    this.prevBallLeft = ob0[28];
+    return ob0;
   }
   step(actionIdx, outBuf, off) {
+    return withRng(this.rng, () => this._stepInner(actionIdx, outBuf, off));
+  }
+  _stepInner(actionIdx, outBuf, off) {
     this.steps++;
     const prev = this.state;
     const inCd = prev.ftu >= 0;
@@ -263,7 +284,7 @@ class SlotEnv {
       else if (this.mode === MODE_SP && this.oppPolicy) {
         const trk = (this.oppPolicy.obsSize === OBS_SIZE || this.oppPolicy.obsSize === 316) ? this.oppTracker : null;
         const oppObs = buildObsForSize(this.oppPolicy.obsSize, prev, trk, this.oppId, this.selfId, !this.mirror, this.oppLastSentBits);
-        const oppRaw = this.oppPolicy.actRawBits(oppObs, this.oppTemp);
+        const oppRaw = this.oppPolicy.actRawBits(oppObs, this.oppTemp, this.rng);
         this.oppLastSentBits = oppRaw;
         oppBits = (!this.mirror) ? mirrorBits(oppRaw) : oppRaw;
       } else if (this.mode === MODE_TAPE && !this.tapeBroken && this.tape && aStep < this.tape.canon.length) {
@@ -282,7 +303,7 @@ class SlotEnv {
       const exp = expectedBallAt(this.tape.traj, Math.max(0, this.activeSteps - 1));
       if (exp) {
         const bn = curr.ball, bxc = this.oppTeam === TEAM_RED ? WIDTH - bn.x : bn.x;
-        if (Math.hypot(bxc - exp[0], bn.y - exp[1]) > 55) this.tapeBroken = true;
+        if (Math.hypot(bxc - exp[0], bn.y - exp[1]) > 55) { this.tapeBroken = true; telemetry.tape_aborts++; }
       }
     }
 
@@ -302,12 +323,14 @@ class SlotEnv {
       for (const k of REWARD_TERM_NAMES) decompSum[k] += this.epTerms[k];
       decompSum.total += this.epTerms.total;
       decompEpisodes++;
+      if (this.mode === MODE_TAPE) telemetry.tape_episodes++;
     }
     const winCode = winner === this.selfTeam ? 1 : (winner === this.oppTeam ? 0 : -1);
     const doneMode = this.mode, doneOpp = this.oppIdx, doneTape = this.tapeIdx;
     const nextObs = done
-      ? this.reset(((Math.random() * 1e9) | 0) + 1)
+      ? this.reset(((this.rng() * 1e9) | 0) + 1)
       : this.selfTracker.observe(curr, this.selfId, this.oppId, this.mirror, this.lastSentBits);
+    if (!done && nextObs[28] !== this.prevBallLeft) { telemetry.ball_left_flips++; this.prevBallLeft = nextObs[28]; }
 
     for (let i = 0; i < ACTIVE_OBS_SIZE; i++) outBuf.writeFloatLE(nextObs[i], off + i * 4);
     const metaOff = off + ACTIVE_OBS_SIZE * 4;

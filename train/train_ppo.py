@@ -2,7 +2,7 @@ import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-import argparse, base64, json, shutil, sys
+import argparse, base64, json, random, shutil, sys
 from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,10 +39,13 @@ def sync_kaggle_out(out_model: str) -> None:
         return
     dst = kw / "ready_models"
     dst.mkdir(parents=True, exist_ok=True)
-    for src in [out_model, "models/wdb.policy.json", "models/train_state.json", "models/wdb_bc.zip"]:
+    for src in [out_model, "models/wdb.policy.json", "models/train_state.json", "models/rng_state.pt", "models/wdb_bc.zip"]:
         p = Path(src)
         if p.exists():
             shutil.copy2(p, dst / p.name)
+    sp_src = Path("models/selfplay_pool")
+    if sp_src.exists():
+        shutil.copytree(sp_src, dst / "selfplay_pool", dirs_exist_ok=True)
 
 
 class TierTrackerCallback(BaseCallback):
@@ -90,6 +93,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1.2e-4)
     ap.add_argument("--start-tier", type=int, default=3)
     ap.add_argument("--no-rays", action="store_true")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--jitter-stage", type=int, default=1)
     ap.add_argument("--arch", choices=["titan", "256x256"], default="titan")
     ap.add_argument("--out", type=str, default="models/wdb_ppo.zip")
     args = ap.parse_args()
@@ -124,9 +129,10 @@ def main():
         except Exception:
             pass
 
+    random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Starting wdb-titan-v3 PPO ({args.workers}x{args.k}={args.workers*args.k} envs, obs={OBS_SIZE}, act={len(ACTION_TABLE)}) on {dev}")
-    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=tier, selfplay_dir=str(sp_pool), no_rays=args.no_rays)
+    env = WdbTurboVecEnv(n_workers=args.workers, k_per_worker=args.k, tier=tier, selfplay_dir=str(sp_pool), no_rays=args.no_rays, seed=args.seed, jitter_stage=args.jitter_stage)
     env.reload_pool(compute_pfsp_weights(sp_pool, pfsp_ema))
 
     if args.resume and Path(args.resume).exists():
@@ -199,6 +205,7 @@ def main():
         n_dec, means = env.pop_reward_decomp()
         top_terms = " ".join(f"{k}={means[k]:+.2f}" for k in means if abs(means[k]) >= 0.005 or k in ("win", "loss", "death", "total"))
         print(f"Reward decomp ({n_dec} eps): {top_terms}")
+        print(f"Telemetry (stage={args.jitter_stage}): {env.last_telemetry}")
 
         model.save(args.out)
         export_policy_json(model, "models/wdb.policy.json", with_meta=True)
@@ -226,10 +233,13 @@ def main():
         env.reload_pool(compute_pfsp_weights(sp_pool, pfsp_ema))
         if n_tapes > 0:
             env.reload_tapes([round(float((1.05 - tape_ema.get(i, 0.45)) ** 2), 4) for i in range(n_tapes)])
+        torch.save({"torch_rng": torch.get_rng_state(), "np_rng": np.random.get_state(), "py_rng": random.getstate(), "seed": int(args.seed), "jitter_stage": int(args.jitter_stage), "timesteps": int(model.num_timesteps)}, "models/rng_state.pt")
         state_path.write_text(json.dumps({
             "tier": tier, "pool_idx": pool_idx, "anchor_idx": anchor_idx,
             "pfsp_ema": pfsp_ema, "tape_ema": {str(k): round(v, 4) for k, v in tape_ema.items()},
             "trainPoolSha256": _tp["poolSha256"], "timesteps": int(model.num_timesteps),
+            "seed": int(args.seed), "jitter_stage": int(args.jitter_stage), "vec_normalize": False,
+            "last_telemetry": env.last_telemetry,
         }), encoding="utf-8")
         sync_kaggle_out(args.out)
 

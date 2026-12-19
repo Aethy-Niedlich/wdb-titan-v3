@@ -35,13 +35,16 @@ def _read_exact(stream, n: int) -> bytes:
 
 
 class WdbTurboVecEnv(VecEnv):
-    def __init__(self, n_workers: int = 4, k_per_worker: int = 16, tier: int = 3, selfplay_dir: str = "models/selfplay_pool", no_rays: bool = False):
+    def __init__(self, n_workers: int = 4, k_per_worker: int = 16, tier: int = 3, selfplay_dir: str = "models/selfplay_pool", no_rays: bool = False, seed: int = 42, jitter_stage: int = 1):
         self.n_workers = n_workers
         self.k_per_worker = k_per_worker
         self.tier = tier
         self.selfplay_dir = selfplay_dir
         self.pool_names: list[str] = []
         self.no_rays = bool(no_rays)
+        self.seed = int(seed)
+        self.jitter_stage = int(jitter_stage)
+        self.last_telemetry: dict[str, int] = {}
         self.obs_size = 316 if self.no_rays else OBS_SIZE
         self.rec_bytes = self.obs_size * 4 + 12
         self.step_dtype = np.dtype([("obs", "<f4", (self.obs_size,)), ("rew", "<f4"), ("done", "u1"), ("win", "i1"), ("mode", "u1"), ("opp_idx", "<i2"), ("tape_idx", "<i2"), ("pad", "u1", (1,))])
@@ -54,7 +57,7 @@ class WdbTurboVecEnv(VecEnv):
         self.err_logs = [Path(f"/tmp/wdb_turbo_worker_{i}.log") for i in range(n_workers)]
         self._err_handles = [open(p, "w+b") for p in self.err_logs]
         self.procs = [
-            subprocess.Popen(["node", str(bridge), str(k_per_worker)] + (["--no-rays"] if self.no_rays else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err_handles[i], bufsize=0)
+            subprocess.Popen(["node", str(bridge), str(k_per_worker), "--jitter-stage", str(self.jitter_stage)] + (["--no-rays"] if self.no_rays else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err_handles[i], bufsize=0)
             for i in range(n_workers)
         ]
         self.pool = ThreadPoolExecutor(max_workers=n_workers)
@@ -84,6 +87,7 @@ class WdbTurboVecEnv(VecEnv):
     def pop_reward_decomp(self) -> tuple[int, dict[str, float]]:
         total_eps = 0
         sums: dict[str, float] = {}
+        tel: dict[str, int] = {}
         for p in self.procs:
             p.stdin.write(b"\x07"); p.stdin.flush()
             sz = struct.unpack("<I", _read_exact(p.stdout, 4))[0]
@@ -91,13 +95,17 @@ class WdbTurboVecEnv(VecEnv):
             total_eps += int(doc["n_episodes"])
             for k, v in doc["sums"].items():
                 sums[k] = sums.get(k, 0.0) + float(v)
+            for k, v in (doc.get("telemetry") or {}).items():
+                if isinstance(v, (int, float)): tel[k] = tel.get(k, 0) + int(v)
+        self.last_telemetry = tel
         means = {k: (v / max(1, total_eps)) for k, v in sums.items()}
         return total_eps, means
 
-    def reset(self):
+    def reset(self, seed: int | None = None):
+        base = self.seed if seed is None else int(seed)
         def _do(idx):
             p = self.procs[idx]
-            p.stdin.write(struct.pack("<BBI", 1, self.tier, 1000 + idx * 10007)); p.stdin.flush()
+            p.stdin.write(struct.pack("<BBI", 1, self.tier, (base + idx * 10007) & 0xFFFFFFFF)); p.stdin.flush()
             return np.frombuffer(_read_exact(p.stdout, self.k_per_worker * self.rec_bytes), dtype=self.step_dtype)["obs"].copy()
         return np.concatenate(list(self.pool.map(_do, range(self.n_workers))), axis=0)
 

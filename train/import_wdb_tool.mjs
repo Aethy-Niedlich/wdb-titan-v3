@@ -8,7 +8,7 @@ import {
 
 const TOOL_DIR = process.argv[2] || 'data/tool_logs';
 const REPLAY_DIR = process.argv[3] || ['/content/wdb-bot/reference/replays', '/tmp/wdb_ref/wdb-bot/reference/replays', '../wdb-bot/reference/replays'].find((p) => fs.existsSync(p)) || '';
-const TAPE_FILE = process.argv[4] || 'data/kickoff_tapes.json';
+const TAPE_FILE = process.argv[4] || 'train_pool/kickoff_tapes.json';
 
 const CODE_TO_BIT = {
   KeyA: LEFT, ArrowLeft: LEFT, KeyD: RIGHT, ArrowRight: RIGHT,
@@ -218,9 +218,7 @@ if (REPLAY_DIR && fs.existsSync(REPLAY_DIR)) {
           prevSent.set(slot, canonBits);
           obsList.push(obs);
           actRawList.push(canonBits);
-          obsList.push(obs);
-          actRawList.push(canonBits);
-          replayFrames += 2;
+          replayFrames += 1;
         }
       }
       s = bonk.Physics.prototype.step.call(bonk.Physics, s, held, replay.adminInputs?.[t] || null, 30, replay.gameSettings, 1);
