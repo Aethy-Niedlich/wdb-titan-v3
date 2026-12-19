@@ -20,3 +20,12 @@ Proposals for promotion into `wdb-bot/DECISIONS.md` — not the record of truth.
 - **F1 (Fail closed):** `scripts/fetch_engine.mjs:checkNoVendoredEngineInGit()` no longer swallows non-`Vendored` errors from `git ls-files`.
 - **F2 (Deleted dead `loss` term):** Deleted `winner === oppTeam && meCurr.alive` (`-3.2`) from `sim/reward.mjs` because `bonk-core.mjs` eliminates losing discs (`m=3`, `alive=false`) on goal capture, leaving `loss` permanently `0.0000` over 3,600 eval episodes.
 - **F3 (Stubs removed):** Deleted uncompiled TS stubs `bot/features.ts` and `bot/policy.ts` (`sim/features.ts` did not exist) and moved policy loading into tested ESM module `sim/policy.mjs`.
+
+## 5. Pass-6 Remediation (Symmetry, Deadbands, Determinism, Jitter v1, Metrics v1 & A4 Demotion)
+- **Defense curriculum side-balance:** Ported `mirrorRawState` into `train/turbo_bridge.mjs`; `useDefense` is now 50/50 Blue/Red (`tests/test_defense_symmetry.mjs`).
+- **Deadbands:** `KeeperBot` uses `±2 px` `ballLeft` hysteresis; `sim/reward.mjs` `opp_half_push` uses `HALF_W + 2.0`. `train_pool/MANIFEST.json` re-pinned.
+- **Legacy 44d (`buildObsV1`):** Intentionally stateless (`raw bx < 365` slot-28 knife edge) for `eval_pool` / `tests/test_compat.mjs` backward compat; **explicitly non-comparable** on side symmetry to deadbanded `wdb-bonk-bot` 44d policies.
+- **A4_HeavyMode:** Demoted to `stress` (non-validated); `tests/test_compat.mjs` unchanged.
+- **Seeded RNG & Kaggle snapshots:** Deterministic PRNG in `sim/policy.mjs`, `train/turbo_bridge.mjs`, `train/wdb_turbo_env.py`, `train/train_ppo.py`; `import_wdb_tool.mjs` fixed (`train_pool/kickoff_tapes.json`, single push per replay row); `sync_kaggle_out` now snapshots `models/selfplay_pool` + `models/rng_state.pt` (`vec_normalize: false`).
+- **Jitter (`contracts/jitter_v1.json`):** Default train stage `1` (`±1.0 px` pos, `±2.5/±1.5 px/s` vel, `±1.0 px` rope, `±3.0 px` reset disc x, `±1.0 px` reset ball x); `MODE_TAPE` kickoffs unjittered; eval path stage `0` (zero noise).
+- **Metrics (`contracts/metrics_v1.json`):** Local fallback definitions explicitly labeled `UNVERIFIED_LOCAL_FALLBACK` pending exact `wdb-bonk-bot` reference code; explicit `null` missing-value rules tested in `tests/test_metrics_v1.py`.

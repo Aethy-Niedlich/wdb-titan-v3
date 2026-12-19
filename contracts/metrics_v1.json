@@ -1,0 +1,50 @@
+{
+  "contract": "wdb-titan/metrics-v1",
+  "version": "1.0.0",
+  "reference_status": "UNVERIFIED_LOCAL_FALLBACK (exact wdb-bonk-bot H_ang/M2/M7 scripts absent from GitHub repos)",
+  "metrics": {
+    "g_share": {
+      "formula": "goals_scored / wins",
+      "missing_value": "null when wins == 0"
+    },
+    "kill_share": {
+      "formula": "opp_self_kills / wins",
+      "missing_value": "null when wins == 0"
+    },
+    "otd_win_share": {
+      "formula": "opp_self_kills / wins",
+      "missing_value": "null when wins == 0"
+    },
+    "otd_rate": {
+      "formula": "opp_self_kills / games",
+      "missing_value": "null when games == 0"
+    },
+    "max_bx": {
+      "formula": "percentiles p50/p90/p99 of per-episode max canonBx (px, [365, 707.5])",
+      "missing_value": "null when games == 0"
+    },
+    "launch.h_ang_bits": {
+      "formula": "-sum(p * log2(p)) over post-release canonical ball velocity angle atan2(canonBvy, canonBvx) where bspd > 30 px/s",
+      "grid_bins": 36,
+      "bin_width_deg": 10,
+      "range_deg": [
+        -180,
+        180
+      ],
+      "units": "bits",
+      "missing_value": "null when n_launches == 0"
+    },
+    "m2": {
+      "jump_event": "(execRaw & UP) && mePrev.onFloor && meCurr.yv <= mePrev.yv - 60",
+      "far_side_pct": "jumps where canonSx > canonPrevBx / jumps",
+      "opp_half_pct": "jumps where canonSx > 365 / jumps",
+      "missing_value": "null when jumps == 0"
+    },
+    "m7_titan_def": {
+      "attempt_event": "mePrev.holdingBall && !meCurr.holdingBall (both alive)",
+      "attack_pct": "releases where canonBvx > 150 && canonBx > 300 / releases",
+      "missing_value": "null when releases == 0"
+    }
+  },
+  "legacy_44d_note": "obs-v1 44d path intentionally remains stateless (raw bx<365 slot-28 knife edge) for eval_pool/test_compat backward compatibility; non-comparable on side symmetry to deadbanded 44d policies."
+}

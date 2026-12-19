@@ -14,7 +14,7 @@ ALL_PROBES = [
     ("A1_IdleGoalCamper", {"kind": "scripted", "mode": "A1_IdleGoalCamper"}, "defender"),
     ("A2_BallCuller",     {"kind": "scripted", "mode": "A2_BallCuller"},     "defender"),
     ("A3_WallHugger",     {"kind": "scripted", "mode": "A3_WallHugger"},     "defender"),
-    ("A4_HeavyMode",      {"kind": "scripted", "mode": "A4_HeavyMode"},      "shooter"),
+    ("A4_HeavyMode",      {"kind": "scripted", "mode": "A4_HeavyMode"},      "stress"),
     ("A5_FeintChaser",    {"kind": "scripted", "mode": "A5_FeintChaser"},    "feint"),
     ("A6_AngleShooter",   {"kind": "scripted", "mode": "A6_AngleShooter"},   "shooter"),
     ("A7_Spammer",        {"kind": "scripted", "mode": "A7_Spammer"},        "chaos"),
@@ -41,25 +41,52 @@ def _median(arr: list[float]) -> float | None:
     return round(float(statistics.median(arr)), 2) if arr else None
 
 
+def _pct(arr: list[float], q: float) -> float | None:
+    if not arr: return None
+    s = sorted(arr)
+    idx = min(len(s) - 1, max(0, int(round(q * (len(s) - 1)))))
+    return round(float(s[idx]), 1)
+
+
+def _fmt_pct_pair(a: float | None, b: float | None) -> str:
+    sa = f"{100*a:3.0f}%" if a is not None else "n/a"
+    sb = f"{100*b:3.0f}%" if b is not None else "n/a"
+    return f"{sa}/{sb}"
+
+
 def _empty_bucket() -> dict:
-    int_keys = ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder")
+    int_keys = ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder", "n_launches", "jumps", "jumps_far_side", "jumps_opp_half", "releases", "releases_attack")
     d = {k: 0 for k in int_keys}
-    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks"): d[lk] = []
+    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks", "max_bx"): d[lk] = []
+    d["launch_bins"] = [0] * 36
     d["goal_sources"] = {}
     return d
 
 
 def _merge_bucket(dst: dict, src: dict) -> None:
-    for k in ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder"): dst[k] += src[k]
-    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks"): dst[lk].extend(src[lk])
+    for k in ("n", "wins", "losses", "no_goal", "goals_scored", "opp_self_kills", "goals_conceded", "own_self_kills", "tt1g_sum", "tt1g_n", "self_m1", "self_m3", "self_m4", "self_m1_fast_ball", "self_m1_slow_ball", "opp_m1", "opp_m3", "opp_m4", "opp_m1_shot", "opp_m1_blunder", "n_launches", "jumps", "jumps_far_side", "jumps_opp_half", "releases", "releases_attack"): dst[k] += src[k]
+    for lk in ("self_m1_speeds", "opp_m1_speeds", "goal_speeds", "self_survival_ticks", "decision_ticks", "max_bx"): dst[lk].extend(src[lk])
+    for i in range(36): dst["launch_bins"][i] += src["launch_bins"][i]
     for gk, gv in src["goal_sources"].items(): dst["goal_sources"][gk] = dst["goal_sources"].get(gk, 0) + int(gv)
 
 
 def _summarize_bucket(b: dict) -> dict:
-    n = b["n"]; p, lo, hi = wilson_ci(b["wins"], n)
+    n = b["n"]; p, lo, hi = wilson_ci(b["wins"], n); wins = b["wins"]
+    bins = b["launch_bins"]; n_l = sum(bins)
+    h_ang = round(-sum((c / n_l) * math.log2(c / n_l) for c in bins if c > 0), 4) if n_l > 0 else None
+    occ_bins = sum(1 for c in bins if c > 0)
+    j = b["jumps"]; rel = b["releases"]
     return {
-        "games": n, "wins": b["wins"], "losses": b["losses"], "no_goal": b["no_goal"],
+        "games": n, "wins": wins, "losses": b["losses"], "no_goal": b["no_goal"],
         "win_rate": round(p, 6), "wilson_ci_95": [round(lo, 6), round(hi, 6)],
+        "g_share": round(b["goals_scored"] / wins, 4) if wins > 0 else None,
+        "kill_share": round(b["opp_self_kills"] / wins, 4) if wins > 0 else None,
+        "otd_win_share": round(b["opp_self_kills"] / wins, 4) if wins > 0 else None,
+        "otd_rate": round(b["opp_self_kills"] / n, 4) if n > 0 else None,
+        "max_bx": {"p50": _pct(b["max_bx"], 0.50), "p90": _pct(b["max_bx"], 0.90), "p99": _pct(b["max_bx"], 0.99)},
+        "launch": {"h_ang_bits": h_ang, "occupied_bins": occ_bins, "grid_bins": 36, "range_deg": [-180, 180], "n_launches": n_l, "bins": bins},
+        "m2": {"jumps": j, "jumps_per_ep": round(j / n, 3) if n > 0 else None, "far_side_pct": round(b["jumps_far_side"] / j, 4) if j > 0 else None, "opp_half_pct": round(b["jumps_opp_half"] / j, 4) if j > 0 else None},
+        "m7_titan_def": {"releases": rel, "releases_per_ep": round(rel / n, 3) if n > 0 else None, "attack_pct": round(b["releases_attack"] / rel, 4) if rel > 0 else None},
         "median_self_survival_s": round((_median(b["self_survival_ticks"]) or 0.0) / 30.0, 3),
         "median_decision_s": round(((_median(b["decision_ticks"]) or 0.0) / 30.0) if b["decision_ticks"] else 0.0, 3),
         "our_deaths": {"m1": b["self_m1"], "m1_fast_ball": b["self_m1_fast_ball"], "m1_slow_ball": b["self_m1_slow_ball"], "m3": b["self_m3"], "m4": b["self_m4"], "median_ball_speed_px_s": _median(b["self_m1_speeds"])},
@@ -198,9 +225,11 @@ def main():
             if (int(doc["obsSize"]) == cand_obs and len(doc["actionTable"]) == cand_nact) or args.include_legacy:
                 opponents.append((f"{fp.stem} ({doc['obsSize']}d/{len(doc['actionTable'])}a)", {"kind": "policy", "path": str(fp.resolve())}))
 
-    print(f"\n=== PER-SIDE SCOREBOARD | candidate={cand_name} ({cand_obs}d/{cand_nact}a) | games/pair={args.games} | lag={args.lag} ===", flush=True)
-    print(f"{'Opponent':22s} | {'n':>4s} | {'Blue WR':>7s} | {'Red WR':>7s} | {'WR Gap':>7s} | {'Surv(B/R)':>11s} | {'CauseGap':>8s} | {'Goals(B/R)':>10s} | {'OppSK(B/R)':>10s} | {'OwnSK(B/R)':>10s} | {'Sym':4s}", flush=True)
-    print("-" * 128, flush=True)
+    print(f"\n=== PER-SIDE SCOREBOARD [metrics-v1: UNVERIFIED_LOCAL_FALLBACK] | candidate={cand_name} ({cand_obs}d/{cand_nact}a) | n={args.games} ===", flush=True)
+    if cand_obs == 44:
+        print("NOTE: 44d obs-v1 control intentionally retains stateless raw bx<365 slot-28 knife edge (non-comparable on side symmetry to deadbanded 44d policies).", flush=True)
+    print(f"{'Opponent':22s} | {'n':>4s} | {'B/R WR%':>10s} | {'Gap':>5s} | {'gSh(B/R)':>9s} | {'OTD(B/R)':>9s} | {'maxBx50/90(B|R)':>16s} | {'Hang(B|R)':>17s} | {'M2f(B/R)':>9s} | {'M7(B/R)':>9s} | {'Sym':4s}", flush=True)
+    print("-" * 145, flush=True)
 
     all_rew, tot_n, tot_ticks, tot_wall, tot_cpu, worst, sym_failures, rows_json = {}, 0, 0, 0.0, 0.0, None, [], []
     md_lines = [f"# Per-Side Scoreboard (`{cand_name}`, {cand_obs}d/{cand_nact}a, n={args.games}/pair, lag={args.lag})", "", "| Opponent | Role | n | Overall WR [95% CI] | Blue WR | Red WR | |WR Gap| | Blue/Red MedSurv | Blue/Red MedDec | Blue m1(F/S) | Red m1(F/S) | Blue Opp m1(Sh/Bl) | Red Opp m1(Sh/Bl) | Goals B/R | Conceded B/R | CauseGap | SymGate |", "|---|---|---:|---|---:|---:|---:|---|---|---|---|---|---|---|---:|---:|---|"]
@@ -217,7 +246,11 @@ def main():
         for k, v in r["rew_sums"].items(): all_rew[k] = all_rew.get(k, 0.0) + v
         entry = (agg_s["win_rate"], agg_s["wilson_ci_95"][0], agg_s["wilson_ci_95"][1], label, r["n"])
         if worst is None or agg_s["win_rate"] < worst[0]: worst = entry
-        print(f"{label:22s} | {r['n']:4d} | {100*bs['win_rate']:6.1f}% | {100*rs['win_rate']:6.1f}% | {wr_gap_pp:5.1f}pp | {bs['median_self_survival_s']:4.1f}/{rs['median_self_survival_s']:4.1f}s | {cause_gap_pp:6.1f}pp | {bs['goals']['scored']:4d}/{rs['goals']['scored']:<5d} | {bs['opp_deaths']['m1']:4d}/{rs['opp_deaths']['m1']:<5d} | {bs['our_deaths']['m1']:4d}/{rs['our_deaths']['m1']:<5d} | {'PASS' if sym_ok else 'FAIL'}", flush=True)
+        hb_s = f"{bs['launch']['h_ang_bits']:4.2f}" if bs['launch']['h_ang_bits'] is not None else " n/a"
+        hr_s = f"{rs['launch']['h_ang_bits']:4.2f}" if rs['launch']['h_ang_bits'] is not None else " n/a"
+        mb_s = f"{bs['max_bx']['p50']:3.0f}/{bs['max_bx']['p90']:3.0f}" if bs['max_bx']['p50'] is not None else "n/a/n/a"
+        mr_s = f"{rs['max_bx']['p50']:3.0f}/{rs['max_bx']['p90']:3.0f}" if rs['max_bx']['p50'] is not None else "n/a/n/a"
+        print(f"{label:22s} | {r['n']:4d} | {100*bs['win_rate']:4.0f}/{100*rs['win_rate']:<4.0f}% | {wr_gap_pp:4.1f}p | {_fmt_pct_pair(bs['g_share'], rs['g_share']):>9s} | {_fmt_pct_pair(bs['otd_win_share'], rs['otd_win_share']):>9s} | {mb_s:>7s}|{mr_s:<8s} | {hb_s}({bs['launch']['occupied_bins']:2d})|{hr_s}({rs['launch']['occupied_bins']:2d}) | {_fmt_pct_pair(bs['m2']['far_side_pct'], rs['m2']['far_side_pct']):>9s} | {_fmt_pct_pair(bs['m7_titan_def']['attack_pct'], rs['m7_titan_def']['attack_pct']):>9s} | {'PASS' if sym_ok else 'FAIL'}", flush=True)
         role = PROBE_ROLE.get(label, "net"); p, lo, hi = agg_s["win_rate"], agg_s["wilson_ci_95"][0], agg_s["wilson_ci_95"][1]
         md_lines.append(f"| {label} | {role} | {r['n']} | {100*p:.1f}% [{100*lo:.1f}%, {100*hi:.1f}%] | {100*bs['win_rate']:.1f}% | {100*rs['win_rate']:.1f}% | {wr_gap_pp:.1f}pp | {bs['median_self_survival_s']:.2f}s / {rs['median_self_survival_s']:.2f}s | {bs['median_decision_s']:.2f}s / {rs['median_decision_s']:.2f}s | {bs['our_deaths']['m1']}({bs['our_deaths']['m1_fast_ball']}/{bs['our_deaths']['m1_slow_ball']}) | {rs['our_deaths']['m1']}({rs['our_deaths']['m1_fast_ball']}/{rs['our_deaths']['m1_slow_ball']}) | {bs['opp_deaths']['m1']}({bs['opp_deaths']['m1_shot']}/{bs['opp_deaths']['m1_blunder']}) | {rs['opp_deaths']['m1']}({rs['opp_deaths']['m1_shot']}/{rs['opp_deaths']['m1_blunder']}) | {bs['goals']['scored']}/{rs['goals']['scored']} | {bs['goals']['conceded']}/{rs['goals']['conceded']} | {cause_gap_pp:.1f}pp | {'PASS' if sym_ok else 'FAIL'} |")
         rows_json.append({"opponent": label, "role": role, "aggregate": agg_s, "blue": bs, "red": rs, "side_gaps": {"wr_gap_pp": round(wr_gap_pp, 3), "cause_gap_pp": round(cause_gap_pp, 3), "surv_gap_s": round(surv_gap_s, 3), "symmetry_pass": sym_ok}, "wall_s": round(r["wall_s"], 3), "total_ticks": r["total_ticks"], "ticks_per_s": round(r["ticks_per_s"], 1), "per_worker_cpu_pct": round(r["per_worker_cpu_pct"], 1)})
