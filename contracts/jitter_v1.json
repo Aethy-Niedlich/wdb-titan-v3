@@ -1,0 +1,42 @@
+{
+  "contract": "wdb-titan/jitter-v1",
+  "version": "1.0.0",
+  "defaultTrainStage": 1,
+  "evalStage": 0,
+  "notes": "Continuous-only pre-extraction jitter (discrete flags re-derived {0,1}) + horizontal reset-time jitter on non-tape kickoffs only. Stage 1 starts strictly below +-3/+-8 px; eval tiers >=8 stay stage 0.",
+  "stages": {
+    "0": {
+      "label": "off",
+      "pre_extract_ball_pos_px": 0.0,
+      "pre_extract_disc_pos_px": 0.0,
+      "pre_extract_ball_vel_px_s": 0.0,
+      "pre_extract_disc_vel_px_s": 0.0,
+      "pre_extract_rope_px": 0.0,
+      "reset_disc_x_px": 0.0,
+      "reset_ball_x_px": 0.0,
+      "jitter_tape_kickoffs": false
+    },
+    "1": {
+      "label": "stage1_mild",
+      "pre_extract_ball_pos_px": 1.0,
+      "pre_extract_disc_pos_px": 1.0,
+      "pre_extract_ball_vel_px_s": 2.5,
+      "pre_extract_disc_vel_px_s": 1.5,
+      "pre_extract_rope_px": 1.0,
+      "reset_disc_x_px": 3.0,
+      "reset_ball_x_px": 1.0,
+      "jitter_tape_kickoffs": false
+    },
+    "2": {
+      "label": "stage2_full",
+      "pre_extract_ball_pos_px": 3.0,
+      "pre_extract_disc_pos_px": 3.0,
+      "pre_extract_ball_vel_px_s": 6.0,
+      "pre_extract_disc_vel_px_s": 4.0,
+      "pre_extract_rope_px": 2.0,
+      "reset_disc_x_px": 8.0,
+      "reset_ball_x_px": 2.5,
+      "jitter_tape_kickoffs": false
+    }
+  }
+}

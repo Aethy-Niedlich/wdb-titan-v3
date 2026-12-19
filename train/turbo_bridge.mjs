@@ -15,6 +15,28 @@ const ACTIVE_OBS_SIZE = NO_RAYS ? 316 : OBS_SIZE;
 const REC_BYTES = ACTIVE_OBS_SIZE * 4 + 4 + 1 + 1 + 1 + 2 + 2 + 1;
 const MAX_STEPS = 1200;
 
+const JITTER_DOC = JSON.parse(fs.readFileSync(new URL('../contracts/jitter_v1.json', import.meta.url), 'utf8'));
+const jsArgIdx = process.argv.indexOf('--jitter-stage');
+const JITTER_STAGE = jsArgIdx >= 0 ? Number(process.argv[jsArgIdx + 1]) : Number(JITTER_DOC.defaultTrainStage ?? 0);
+const JITTER_CFG = JITTER_DOC.stages[String(JITTER_STAGE)] || JITTER_DOC.stages['0'];
+function jitterStateForObs(st, ballIdx, rng) {
+  const bp = JITTER_CFG.pre_extract_ball_pos_px, dp = JITTER_CFG.pre_extract_disc_pos_px;
+  const bv = JITTER_CFG.pre_extract_ball_vel_px_s, dv = JITTER_CFG.pre_extract_disc_vel_px_s, rp = JITTER_CFG.pre_extract_rope_px;
+  if (!(bp || dp || bv || dv || rp)) return st;
+  const u = (amp) => (rng() * 2 - 1) * amp;
+  const bx = st.ball.x + u(bp), by = st.ball.y + u(bp);
+  const discs = {};
+  for (const k of Object.keys(st.discs)) {
+    const d = st.discs[k];
+    if (!d) { discs[k] = null; continue; }
+    if (!d.alive) { discs[k] = { ...d }; continue; }
+    discs[k] = { ...d, x: d.x + u(dp), y: d.y + u(dp), xv: d.xv + u(dv), yv: d.yv + u(dv), rope: Array.isArray(d.rope) ? [d.rope[0] + u(rp), d.rope[1] + u(rp)] : null };
+  }
+  const phys = st.physics ? { ...st.physics, bodies: st.physics.bodies.map((b, idx) => (idx === ballIdx && b ? { ...b, p: [bx / PPM, by / PPM] } : b)) } : null;
+  return { ...st, ball: { x: bx, y: by, xv: st.ball.xv + u(bv), yv: st.ball.yv + u(bv) }, discs, physics: phys };
+}
+
+
 const tapeFile = path.resolve('train_pool/kickoff_tapes.json');
 const BOOK = loadTapeBook(tapeFile);
 const { ALL_TAPES, SIM_TAPES } = BOOK;
@@ -255,7 +277,20 @@ class SlotEnv {
     } else {
       this.state = this.eng.reset([{ id: 0, team: TEAM_RED }, { id: 1, team: TEAM_BLUE }], seed, { skipCountdown: true });
     }
-    const ob0 = this.selfTracker.observe(this.state, this.selfId, this.oppId, this.mirror, 0);
+    const allowJitter = isTrain && JITTER_STAGE > 0 && (chosen !== MODE_TAPE || JITTER_CFG.jitter_tape_kickoffs);
+    if (allowJitter && !useDefense && !useBackplay) {
+      const u = (amp) => (this.rng() * 2 - 1) * amp;
+      if (JITTER_CFG.reset_disc_x_px > 0) {
+        if (this.eng.state?.discs?.[this.selfId]) this.eng.state.discs[this.selfId].x += u(JITTER_CFG.reset_disc_x_px) / PPM;
+        if (this.eng.state?.discs?.[this.oppId]) this.eng.state.discs[this.oppId].x += u(JITTER_CFG.reset_disc_x_px) / PPM;
+      }
+      if (JITTER_CFG.reset_ball_x_px > 0 && this.eng.ballIdx >= 0 && this.eng.state?.physics?.bodies?.[this.eng.ballIdx]) {
+        this.eng.state.physics.bodies[this.eng.ballIdx].p[0] += u(JITTER_CFG.reset_ball_x_px) / PPM;
+      }
+      this.state = this.eng.getState();
+    }
+    const ob0State = allowJitter ? jitterStateForObs(this.state, this.eng.ballIdx, this.rng) : this.state;
+    const ob0 = this.selfTracker.observe(ob0State, this.selfId, this.oppId, this.mirror, 0);
     this.prevBallLeft = ob0[28];
     return ob0;
   }
@@ -329,7 +364,7 @@ class SlotEnv {
     const doneMode = this.mode, doneOpp = this.oppIdx, doneTape = this.tapeIdx;
     const nextObs = done
       ? this.reset(((this.rng() * 1e9) | 0) + 1)
-      : this.selfTracker.observe(curr, this.selfId, this.oppId, this.mirror, this.lastSentBits);
+      : this.selfTracker.observe((currentTier < 8 && JITTER_STAGE > 0 && (this.mode !== MODE_TAPE || JITTER_CFG.jitter_tape_kickoffs)) ? jitterStateForObs(curr, this.eng.ballIdx, this.rng) : curr, this.selfId, this.oppId, this.mirror, this.lastSentBits);
     if (!done && nextObs[28] !== this.prevBallLeft) { telemetry.ball_left_flips++; this.prevBallLeft = nextObs[28]; }
 
     for (let i = 0; i < ACTIVE_OBS_SIZE; i++) outBuf.writeFloatLE(nextObs[i], off + i * 4);
