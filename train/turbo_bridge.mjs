@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { WdbEngine, PPM } from '../sim/wdb_engine.mjs';
+import { WdbEngine, PPM, findBallIdx } from '../sim/wdb_engine.mjs';
 import { WdbPolicy } from '../sim/policy.mjs';
 import {
   WIDTH, ACTION_TABLE_V1, ACTION_TABLE_V2, OBS_SIZE, ObsV3Tracker, buildObsForSize,
@@ -18,6 +18,18 @@ const MAX_STEPS = 1200;
 const tapeFile = path.resolve('train_pool/kickoff_tapes.json');
 const BOOK = loadTapeBook(tapeFile);
 const { ALL_TAPES, SIM_TAPES } = BOOK;
+
+
+function mirrorRawState(snap, ballIdx) {
+  const m = structuredClone(snap);
+  const bb = ballIdx >= 0 ? m.physics?.bodies?.[ballIdx] : null;
+  const W_M = WIDTH / PPM;
+  if (bb) { bb.p[0] = W_M - bb.p[0]; bb.lv[0] = -bb.lv[0]; bb.av = -(bb.av || 0); }
+  const d0 = m.discs?.[0], d1 = m.discs?.[1];
+  const flipD = (d, tm) => d ? ({ ...d, x: W_M - d.x, xv: -d.xv, sx: W_M - (d.sx ?? d.x), sxv: -(d.sxv ?? d.xv), team: tm, swing: null }) : d;
+  if (m.discs) { m.discs[0] = flipD(d1, TEAM_RED); m.discs[1] = flipD(d0, TEAM_BLUE); }
+  return m;
+}
 
 const BACKPLAY_STATES = [];
 const DEFENSE_STATES = [];
@@ -108,6 +120,7 @@ let tapeWeights = SIM_TAPES.map(() => 1.0);
 
 const decompSum = emptyRewardBreakdown();
 let decompEpisodes = 0;
+const telemetry = { defense_blue_resets: 0, defense_red_resets: 0, tape_episodes: 0, tape_aborts: 0, ball_left_flips: 0 };
 
 function reloadPool(cfg) {
   const dir = cfg.dir, weights = cfg.weights || {};
@@ -156,7 +169,8 @@ class SlotEnv {
     const useDefense = (currentTier === 12 && DEFENSE_STATES.length)
       || (isTrain && currentTier >= 3 && DEFENSE_STATES.length && Math.random() < 0.25);
 
-    this.mirror = useDefense ? false : (Math.random() < 0.5);
+    this.mirror = (Math.random() < 0.5);
+    this.useDefense = useDefense;
     this.selfTeam = this.mirror ? TEAM_RED : TEAM_BLUE;
     this.oppTeam = this.mirror ? TEAM_BLUE : TEAM_RED;
     this.selfId = this.selfTeam === TEAM_RED ? 0 : 1;
@@ -206,8 +220,10 @@ class SlotEnv {
     const useBackplay = !useDefense && isTrain && currentTier >= 2 && chosen !== MODE_TAPE && BACKPLAY_STATES.length && Math.random() < 0.18;
     if (useDefense) {
       const snap = DEFENSE_STATES[Math.floor(Math.random() * DEFENSE_STATES.length)];
-      this.eng.reset([{ id: 0, team: TEAM_RED }, { id: 1, team: TEAM_BLUE }], seed, { initialState: structuredClone(snap) });
+      const initSt = this.mirror ? mirrorRawState(snap, findBallIdx(snap)) : structuredClone(snap);
+      this.eng.reset([{ id: 0, team: TEAM_RED }, { id: 1, team: TEAM_BLUE }], seed, { initialState: initSt });
       this.eng.winner = null; this.eng.frame = 0; this.eng.lastBits = {};
+      if (this.mirror) telemetry.defense_red_resets++; else telemetry.defense_blue_resets++;
       this.state = this.eng.getState();
     } else if (useBackplay) {
       const snap = BACKPLAY_STATES[Math.floor(Math.random() * BACKPLAY_STATES.length)];
@@ -350,13 +366,14 @@ process.stdin.on('data', (chunk) => {
       if (Array.isArray(arr) && arr.length === SIM_TAPES.length) tapeWeights = arr;
     } else if (cmd === 7) {
       pending = pending.subarray(1);
-      const payload = Buffer.from(JSON.stringify({ n_episodes: decompEpisodes, sums: decompSum }), 'utf8');
+      const payload = Buffer.from(JSON.stringify({ n_episodes: decompEpisodes, sums: decompSum, telemetry }), 'utf8');
       const hdr = Buffer.allocUnsafe(4);
       hdr.writeUInt32LE(payload.length, 0);
       process.stdout.write(Buffer.concat([hdr, payload]));
       for (const k of REWARD_TERM_NAMES) decompSum[k] = 0.0;
       decompSum.total = 0.0;
       decompEpisodes = 0;
+      for (const k of Object.keys(telemetry)) telemetry[k] = 0;
     } else {
       process.exit(1);
     }
